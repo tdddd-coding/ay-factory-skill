@@ -1,0 +1,3023 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>易拉罐灌装线</title>
+<style>
+/* ay-factory-skill · 平面动画的画面与界面
+ * 界面纪律（与 ay-machine-skill / ay-factory-anima-skill 一致）：
+ *   全中文；只留画面 + 读数条 + 底部按钮；不铺技术标签、不做右侧说明栏。
+ */
+
+:root {
+  --ink: #2b2620;
+  --ink2: #5e574c;
+  --paper: #f4efe2;
+  --paper2: #e7e0cf;
+  --line: rgba(60, 52, 38, 0.22);
+  --dark: #23262a;
+  --dark2: #2f3338;
+  --red: #c7473a;
+  --amber: #e6b442;
+  --green: #63b06e;
+  --teal: #2e7d83;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #b9b4a8;
+  color: var(--ink);
+  font: 13px/1.5 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+#app {
+  display: grid;
+  grid-template-rows: 54px 1fr 58px;
+  height: 100vh;
+}
+
+/* -------------------------------------------------------------- 顶栏 */
+.ay-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 0 20px;
+  background: linear-gradient(#f7f2e6, #ebe4d3);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+}
+.ay-title { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.ay-title b { font-size: 17px; letter-spacing: 0.5px; font-weight: 600; }
+.ay-title span { color: var(--ink2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ay-kpi { display: flex; gap: 14px; color: var(--ink2); font-size: 12px; letter-spacing: 0.3px; }
+
+/* -------------------------------------------------------------- 画面 */
+.ay-stage { position: relative; overflow: hidden; background: #b9b4a8; }
+.ay-fig { display: block; width: 100%; height: 100%; }
+
+/* 暖调 + 暗角 + 颗粒：一层就够，别把字压灰 */
+.ay-grade {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 22% 8%, rgba(255, 246, 214, 0.30), rgba(255, 246, 214, 0) 55%),
+    radial-gradient(140% 120% at 78% 100%, rgba(40, 32, 18, 0.20), rgba(40, 32, 18, 0) 60%);
+  mix-blend-mode: multiply;
+  opacity: 0.85;
+}
+.ay-vig {
+  position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 120px rgba(30, 24, 14, 0.22);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='0.5'/></svg>");
+  background-size: 160px 160px;
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+}
+
+/* -------------------------------------------------------------- 底栏 */
+.ay-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 18px;
+  background: linear-gradient(#31353a, #23262a);
+  color: #eee8da;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ay-read { display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.ay-num { font-size: 24px; font-weight: 600; letter-spacing: 0.5px; font-variant-numeric: tabular-nums; }
+.ay-unit { font-size: 12px; color: #c9c1b2; margin-left: -4px; }
+.ay-dim { font-size: 12px; color: #a8a094; }
+.ay-sep { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.14); margin: 0 4px; align-self: center; }
+.ay-bn { font-size: 12px; color: #e8d9a8; }
+.ay-bn b { color: #ffd76a; font-weight: 600; }
+
+.ay-ctl { display: flex; align-items: center; gap: 10px; }
+.ay-bar button {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #eee8da;
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.ay-bar button:hover { background: rgba(255, 255, 255, 0.13); }
+.ay-bar button.on { background: #e8e0cc; color: #23262a; border-color: #e8e0cc; }
+.ay-seg { display: inline-flex; gap: 0; }
+.ay-seg button { border-radius: 0; margin-left: -1px; }
+.ay-seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.ay-seg button:last-child { border-radius: 0 4px 4px 0; }
+
+/* -------------------------------------------------------------- 工位检视 */
+.ay-insp {
+  position: absolute;
+  top: 66px; right: 16px;
+  width: 292px;
+  background: rgba(247, 242, 230, 0.97);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 14px 40px rgba(28, 22, 12, 0.24), 0 1px 0 #fff inset;
+  padding: 12px 14px 14px;
+  z-index: 6;
+  backdrop-filter: blur(2px);
+}
+.ay-insp[hidden] { display: none; }
+.ay-insp header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.ay-insp header b { font-size: 14px; font-weight: 600; letter-spacing: 0.3px; }
+.ay-insp header button {
+  appearance: none; border: 0; background: none; color: var(--ink2);
+  font-size: 18px; line-height: 1; cursor: pointer; padding: 0 2px;
+}
+.ay-irow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--ink2); }
+.ay-irow em { font-style: normal; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ay-pm { display: inline-flex; gap: 4px; }
+.ay-pm button {
+  appearance: none; width: 26px; height: 24px; border: 1px solid var(--line);
+  background: #fffaf0; color: var(--ink); border-radius: 3px; cursor: pointer; font-size: 14px; line-height: 1;
+}
+.ay-pm button:hover { background: #efe7d5; }
+.ay-sizing { margin: 6px 0 0; font-size: 10.5px; line-height: 1.45; color: #7a7264; font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; word-break: break-word; }
+.ay-insp input[type="range"] { width: 100%; margin: 4px 0 0; accent-color: var(--teal); }
+.ay-bars { margin-top: 10px; display: grid; gap: 4px; }
+.ay-bar-l { display: grid; grid-template-columns: 22px 1fr 38px; align-items: center; gap: 6px; font-size: 11px; color: var(--ink2); }
+.ay-bar-l em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+.ay-track { height: 7px; background: rgba(80, 72, 56, 0.14); border-radius: 2px; overflow: hidden; }
+.ay-track i { display: block; height: 100%; }
+.ay-fc { margin: 10px 0 0; font-size: 11.5px; color: var(--ink2); border-top: 1px dashed var(--line); padding-top: 8px; }
+.ay-fc b { color: var(--teal); font-size: 13px; }
+.ay-note { margin: 6px 0 0; font-size: 10.5px; color: #8a8170; line-height: 1.45; }
+.ay-note:empty { display: none; }
+
+.ay-hint {
+  position: absolute; left: 16px; bottom: 70px;
+  font-size: 11px; color: rgba(50, 44, 34, 0.5);
+  letter-spacing: 0.5px; pointer-events: none;
+}
+
+/* -------------------------------------------------------------- 图内文字 */
+.ay-fig text { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
+.ay-name { font-size: 13px; font-weight: 600; fill: #2b2620; letter-spacing: 0.2px; }
+.ay-sub { font-size: 10.5px; fill: #6d6456; letter-spacing: 0.2px; }
+.ay-badge { font-size: 9.5px; fill: #f4efe2; font-weight: 600; letter-spacing: 0.4px; }
+.ay-tag { font-size: 7px; fill: rgba(60, 54, 44, 0.62); letter-spacing: 0.3px; }
+.ay-tagw { font-size: 10px; fill: #f2ecdf; font-weight: 600; }
+.ay-scale { font-size: 9px; fill: rgba(56,48,36,.62); letter-spacing: .6px; }
+.ay-zone { font-size: 11px; fill: rgba(58, 50, 36, 0.42); letter-spacing: 2.4px; font-weight: 600; }
+.ay-plate { font-size: 6.4px; fill: rgba(70, 62, 48, 0.72); letter-spacing: 0.3px; }
+
+.ay-station { cursor: pointer; }
+.ay-station:hover { filter: brightness(1.03) saturate(1.04); }
+.tk { pointer-events: none; }
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>/*
+ * Factory Skill: discrete event simulation engine.
+ *
+ * Pure, deterministic (seeded) and renderer free. It runs in the browser and
+ * in Node (scripts/check.mjs). Everything the HUD shows comes from here:
+ * throughput, takt, utilization, WIP, lead time and the bottleneck.
+ *
+ * Model
+ *   A factory is a tree of stations that flows into one sink (the last
+ *   station). A station has `servers` identical machines that each process
+ *   `batch` tokens per cycle. The cycle time is lognormal around `ct` with a
+ *   coefficient of variation `cv`. Every edge into a station is a finite FIFO
+ *   buffer of `buffer` tokens. A finished machine that cannot hand its output
+ *   to a full buffer is BLOCKED (blocking after service). A station with
+ *   several predecessors is an assembly join: it needs `batch` tokens from
+ *   every input to start.
+ *   Breakdowns are operation dependent: each machine fails after an
+ *   exponential amount of BUSY time (mean `mtbf`) and is repaired after an
+ *   exponential time (mean `mttr`); the interrupted cycle resumes.
+ *   Units can be scrapped at a station with probability 1 - `yield`.
+ *   The clock is production time: shifts * hoursPerShift per day, mapped back
+ *   to a wall clock for display.
+ *
+ * Release
+ *   'capacity': raw material is always there, the line runs as fast as its
+ *               constraint allows (find the capacity and the bottleneck).
+ *   'takt':     raw material is released at the demand rate.
+ *
+ * Bottleneck
+ *   The station with the highest active fraction (busy + down, per machine)
+ *   over a sliding window. In capacity mode that is the constraint; machines
+ *   upstream of it block and machines downstream starve.
+ */
+;(function (root) {
+  'use strict'
+  const FS = (root.FactorySkill = root.FactorySkill || {})
+
+  /* ------------------------------------------------------------ random */
+  function mulberry32(seed) {
+    let a = seed >>> 0
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0
+      let t = a
+      t = Math.imul(t ^ (t >>> 15), t | 1)
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
+  }
+  function normal(r) {
+    let u = 0, v = 0
+    while (u === 0) u = r()
+    while (v === 0) v = r()
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)
+  }
+  function lognormal(r, mean, cv) {
+    if (!(cv > 0)) return mean
+    const s2 = Math.log(1 + cv * cv)
+    return Math.exp(Math.log(mean) - s2 / 2 + Math.sqrt(s2) * normal(r))
+  }
+  function expo(r, mean) { return -Math.log(1 - r()) * mean }
+
+  /* -------------------------------------------------------------- heap */
+  class Heap {
+    constructor() { this.a = [] }
+    get size() { return this.a.length }
+    peek() { return this.a[0] }
+    push(e) {
+      const a = this.a
+      a.push(e)
+      let i = a.length - 1
+      while (i > 0) {
+        const p = (i - 1) >> 1
+        if (less(a[p], a[i])) break
+        ;[a[p], a[i]] = [a[i], a[p]]
+        i = p
+      }
+    }
+    pop() {
+      const a = this.a, top = a[0], last = a.pop()
+      if (a.length) {
+        a[0] = last
+        let i = 0
+        for (;;) {
+          const l = 2 * i + 1, r = l + 1
+          let m = i
+          if (l < a.length && less(a[l], a[m])) m = l
+          if (r < a.length && less(a[r], a[m])) m = r
+          if (m === i) break
+          ;[a[m], a[i]] = [a[i], a[m]]
+          i = m
+        }
+      }
+      return top
+    }
+  }
+  const less = (x, y) => x.t < y.t || (x.t === y.t && x.seq < y.seq)
+
+  /* -------------------------------------------------------------- plan */
+  const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d)
+
+  /**
+   * Normalise a spec and size every station from demand:
+   *   machines = CEIL(rate_in * ct / (batch * A * targetUtil))
+   * where rate_in is the token rate the station must START (demand divided by
+   * the yield of this and every downstream station) and A = MTBF/(MTBF+MTTR).
+   */
+  FS.plan = function plan(spec) {
+    const cal = Object.assign({ shifts: 2, hoursPerShift: 8, startHour: 6 }, spec.calendar || {})
+    const daySec = cal.shifts * cal.hoursPerShift * 3600
+    const perToken = num(spec.product && spec.product.perToken, 1)
+    const d = spec.demand || {}
+    const perDay = d.perDay != null ? d.perDay : d.perHour != null ? d.perHour * daySec / 3600 : d.perWeek != null ? d.perWeek / 5 : 1000
+    const targetUtil = num(spec.sizing && spec.sizing.targetUtil, 0.85)
+    const tokRate = perDay / perToken / daySec // tokens per production second
+    const byId = {}
+    const stations = spec.stations.map((s, i) => {
+      const st = Object.assign({ cv: 0.1, batch: 1, buffer: 6, yield: 1, after: null, servers: 'auto' }, s)
+      st.index = i
+      // a station that names raw `input` starts a branch; otherwise it follows the previous station
+      if (!st.after) st.after = i === 0 || s.input ? [] : [spec.stations[i - 1].id]
+      if (!Array.isArray(st.after)) st.after = [st.after]
+      st.mtbf = num(st.mtbf, 0)
+      st.mttr = num(st.mttr, 0)
+      st.A = st.mtbf > 0 && st.mttr > 0 ? st.mtbf / (st.mtbf + st.mttr) : 1
+      byId[st.id] = st
+      return st
+    })
+    for (const st of stations) {
+      for (const p of st.after) if (!byId[p]) throw new Error(`station ${st.id}: unknown predecessor ${p}`)
+      st.succ = null
+    }
+    for (const st of stations) for (const p of st.after) {
+      if (byId[p].succ) throw new Error(`station ${p} feeds two stations; the model is a tree into one sink`)
+      byId[p].succ = st.id
+    }
+    const sinks = stations.filter((s) => !s.succ)
+    if (sinks.length !== 1) throw new Error(`need exactly one last station, found ${sinks.map((s) => s.id).join(', ')}`)
+    const sink = sinks[0]
+    // yield chain: rate a station must start = demand / product of yields from it to the sink
+    for (const st of stations) {
+      let y = 1, c = st
+      while (c) { y *= c.yield; c = c.succ ? byId[c.succ] : null }
+      st.rateIn = tokRate / y
+      st.need = st.rateIn * st.ct / st.batch / st.A // machines at 100 %
+      st.autoServers = Math.max(1, Math.ceil(st.need / targetUtil - 1e-9))
+      // a continuous machine (tunnel oven, spiral, formation rack) holds perMachine units: whole machines only
+      const pm = Math.max(1, st.perMachine || 1)
+      const slotsNeeded = st.autoServers
+      if (pm > 1) st.autoServers = Math.ceil(st.autoServers / pm) * pm
+      st.servers = st.servers === 'auto' || st.servers == null ? st.autoServers : Math.max(1, Math.round(st.servers))
+      st.sizing = `CEIL(${fmt(st.rateIn * daySec * perToken)} ${spec.product && spec.product.unit || 'units'}/day x ${fmt(st.ct)} s / (${fmt(daySec)} s x ${st.batch > 1 ? st.batch + ' per batch x ' : ''}${st.A < 1 ? st.A.toFixed(2) + ' avail x ' : ''}${targetUtil}${perToken > 1 ? ' x ' + perToken + ' per token' : ''})) = ${pm > 1 ? `${slotsNeeded} places = ${st.autoServers / pm} machines of ${pm}` : st.autoServers}`
+    }
+    // depth from sources, for layout
+    const depth = {}
+    const dep = (st) => depth[st.id] != null ? depth[st.id] : (depth[st.id] = st.after.length ? 1 + Math.max(...st.after.map((p) => dep(byId[p]))) : 0)
+    stations.forEach(dep)
+    for (const st of stations) st.depth = depth[st.id]
+    // longest raw processing path (seconds): how long an empty line takes to fill
+    const path = {}
+    const pt = (st) => path[st.id] != null ? path[st.id] : (path[st.id] = st.ct + (st.after.length ? Math.max(...st.after.map((p) => pt(byId[p]))) : 0))
+    const pathCT = Math.max(...stations.map(pt))
+    return {
+      spec, stations, byId, sink: sink.id, pathCT, daySec, perDay, perToken, tokRate, targetUtil, cal,
+      taktToken: 1 / tokRate, // production seconds per token
+      takt: daySec / perDay, // production seconds per unit
+      release: spec.release || 'capacity',
+      seed: num(spec.seed, 7),
+    }
+  }
+
+  function fmt(v) {
+    if (Math.abs(v) >= 1000) return Math.round(v).toLocaleString('en-US')
+    if (Math.abs(v) >= 100) return String(Math.round(v))
+    if (Math.abs(v) >= 10) return v.toFixed(1).replace(/\.0$/, '')
+    return v.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')
+  }
+  FS.fmt = fmt
+
+  /* --------------------------------------------------------------- sim */
+  const STATES = ['busy', 'blocked', 'idle', 'down']
+
+  class Sim {
+    constructor(plan, opts = {}) {
+      this.plan = plan
+      this.r = mulberry32(opts.seed != null ? opts.seed : plan.seed)
+      this.t = 0
+      this.seq = 0
+      this.q = new Heap()
+      this.jobSeq = 0
+      this.shipped = 0
+      this.scrapped = 0
+      this.started = 0
+      this.release = opts.release || plan.release
+      this.windowSec = opts.windowSec || 4 * 3600
+      this.snapEvery = opts.snapEvery || 300
+      this.snaps = []
+      this.leadEw = 0
+      this.leadN = 0
+      this.pending = new Set()
+      this.st = {}
+      this.list = plan.stations.map((d) => {
+        const s = {
+          def: d, id: d.id, ct: d.ct, cv: d.cv, batch: d.batch, cap: d.buffer, yield: d.yield,
+          mtbf: d.mtbf, mttr: d.mttr, succ: d.succ, after: d.after.slice(),
+          inputs: {}, servers: [], failures: 0, done: 0, scrap: 0,
+          acc: { busy: 0, blocked: 0, idle: 0, down: 0 }, // closed totals of removed servers
+        }
+        if (d.after.length) for (const p of d.after) s.inputs[p] = []
+        else s.inputs.$src = []
+        this.st[d.id] = s
+        for (let i = 0; i < d.servers; i++) this._addServer(s)
+        return s
+      })
+      this.sink = this.st[plan.sink]
+      this.sources = this.list.filter((s) => !s.after.length)
+      this.releaseInterval = plan.taktToken
+      if (this.release === 'takt') for (const s of this.sources) this._at(0, () => this._release(s))
+      this._at(0, () => this._snap())
+      for (const s of this.list) this._kick(s)
+      this._flush()
+    }
+
+    /* ---- scheduling */
+    _at(t, fn) { this.q.push({ t, seq: this.seq++, fn }) }
+    _addServer(s) {
+      const sv = { st: s, i: s.servers.length, state: 'idle', since: this.t, acc: { busy: 0, blocked: 0, idle: 0, down: 0 }, jobs: [], out: [], ttf: s.mtbf > 0 ? expo(this.r, s.mtbf) : Infinity, cycle: 0, done: 0, segStart: 0, gen: 0, retire: false, born: this.t }
+      s.servers.push(sv)
+      return sv
+    }
+    _set(sv, state) {
+      const now = this.t
+      sv.acc[sv.state] += now - sv.since
+      sv.since = now
+      sv.state = state
+    }
+
+    /* ---- release (takt mode) */
+    _release(s) {
+      s.inputs.$src.push(this._job())
+      this._kick(s)
+      this._flush()
+      this._at(this.t + this.releaseInterval, () => this._release(s))
+    }
+    _job() { return { id: ++this.jobSeq, born: -1, stage: null, parts: 0 } }
+
+    /* ---- the agenda: hand blocked output on, then start what can start */
+    _kick(s) { if (s) this.pending.add(s) }
+    _flush() {
+      let guard = 0
+      while (this.pending.size) {
+        const s = this.pending.values().next().value
+        this.pending.delete(s)
+        this._unblock(s)
+        this._tryStart(s)
+        if (++guard > 1e6) throw new Error('agenda did not settle')
+      }
+    }
+    _unblock(s) {
+      const blocked = s.servers.filter((sv) => sv.state === 'blocked').sort((a, b) => a.since - b.since)
+      for (const sv of blocked) this._push(sv)
+    }
+    _tryStart(s) {
+      for (const sv of s.servers) {
+        if (sv.state !== 'idle' || sv.retire) continue
+        // every input must hold a full batch
+        const keys = Object.keys(s.inputs)
+        const cap = this.release === 'capacity' && keys[0] === '$src'
+        if (!cap && !keys.every((k) => s.inputs[k].length >= s.batch)) break
+        const jobs = []
+        for (let b = 0; b < s.batch; b++) {
+          let main = null, parts = 0
+          for (const k of keys) {
+            const j = cap ? this._job() : s.inputs[k].shift()
+            if (!main) main = j
+            else parts += 1 + (j.parts || 0)
+          }
+          main.parts += parts
+          if (main.born < 0) { main.born = this.t; this.started++ }
+          jobs.push(main)
+        }
+        for (const k of keys) if (k !== '$src') this._kick(this.st[k])
+        sv.jobs = jobs
+        sv.gen++
+        this._set(sv, 'busy')
+        sv.cycle = lognormal(this.r, s.ct, s.cv)
+        sv.done = 0
+        this._work(sv, sv.cycle)
+      }
+    }
+    _work(sv, dur) {
+      const s = sv.st, gen = sv.gen
+      sv.segStart = this.t
+      if (sv.ttf <= dur) {
+        const fail = sv.ttf
+        sv.remaining = dur - fail
+        sv.ttf = 0
+        this._at(this.t + fail, () => { if (sv.gen === gen) this._fail(sv, fail) })
+      } else {
+        sv.ttf -= dur
+        this._at(this.t + dur, () => { if (sv.gen === gen) this._finish(sv) })
+      }
+    }
+    _fail(sv, worked) {
+      const s = sv.st
+      sv.done += worked
+      s.failures++
+      this._set(sv, 'down')
+      sv.downUntil = this.t + expo(this.r, s.mttr)
+      const gen = sv.gen
+      this._at(sv.downUntil, () => {
+        if (sv.gen !== gen) return
+        sv.ttf = expo(this.r, s.mtbf)
+        this._set(sv, 'busy')
+        this._work(sv, sv.remaining)
+        this._flush()
+      })
+      this._flush()
+    }
+    _finish(sv) {
+      const s = sv.st
+      sv.done = sv.cycle
+      const out = []
+      for (const j of sv.jobs) {
+        if (s.yield < 1 && this.r() > s.yield) { s.scrap++; this.scrapped++; continue }
+        j.stage = s.id
+        out.push(j)
+      }
+      s.done += sv.jobs.length
+      sv.jobs = []
+      sv.out = out
+      this._set(sv, 'blocked')
+      this._push(sv)
+      this._flush()
+    }
+    _push(sv) {
+      const s = sv.st
+      if (!s.succ) {
+        for (const j of sv.out) {
+          this.shipped++
+          const lt = this.t - j.born
+          this.leadN++
+          this.leadEw = this.leadN === 1 ? lt : this.leadEw + (lt - this.leadEw) * 0.02
+        }
+        sv.out = []
+      } else {
+        const nx = this.st[s.succ], qq = nx.inputs[s.id]
+        while (sv.out.length && qq.length < nx.cap) qq.push(sv.out.shift())
+        this._kick(nx)
+      }
+      if (!sv.out.length) {
+        this._set(sv, 'idle')
+        if (sv.retire) this._dropServer(sv)
+        else this._kick(s)
+      }
+    }
+    _dropServer(sv) {
+      const s = sv.st
+      this._set(sv, 'idle')
+      for (const k of STATES) s.acc[k] += sv.acc[k]
+      sv.gen++
+      s.servers.splice(s.servers.indexOf(sv), 1)
+      s.servers.forEach((x, i) => (x.i = i))
+    }
+
+    /* ---- running */
+    runUntil(t) {
+      while (this.q.size && this.q.peek().t <= t) {
+        const e = this.q.pop()
+        this.t = e.t
+        e.fn()
+      }
+      this.t = t
+    }
+    step(dt) { this.runUntil(this.t + dt) }
+    _snap() {
+      const snap = { t: this.t, shipped: this.shipped, st: {} }
+      for (const s of this.list) snap.st[s.id] = this.totals(s)
+      this.snaps.push(snap)
+      const keep = Math.ceil((24 * 3600) / this.snapEvery) + 2
+      if (this.snaps.length > keep) this.snaps.shift()
+      this._at(this.t + this.snapEvery, () => this._snap())
+    }
+
+    /* ---- measurement */
+    totals(s) {
+      const a = { busy: s.acc.busy, blocked: s.acc.blocked, idle: s.acc.idle, down: s.acc.down, n: 0 }
+      for (const sv of s.servers) {
+        for (const k of STATES) a[k] += sv.acc[k]
+        a[sv.state] += this.t - sv.since
+      }
+      a.n = s.servers.length
+      return a
+    }
+    /** the snapshot at least `w` seconds old (or the oldest) */
+    _base(w) {
+      const want = this.t - w
+      let b = this.snaps[0]
+      for (const sn of this.snaps) { if (sn.t <= want) b = sn; else break }
+      return b
+    }
+    /** per station state fractions over the window (or since the last reset) */
+    window(w = this.windowSec) {
+      const b = this._base(w)
+      const span = Math.max(1e-9, this.t - b.t)
+      const res = {}
+      for (const s of this.list) {
+        const now = this.totals(s), was = b.st[s.id] || { busy: 0, blocked: 0, idle: 0, down: 0 }
+        const tot = STATES.reduce((x, k) => x + (now[k] - was[k]), 0) || 1e-9
+        const f = {}
+        for (const k of STATES) f[k] = Math.max(0, (now[k] - was[k]) / tot)
+        // idle in a line that has work upstream is starvation
+        f.starved = f.idle
+        f.active = f.busy + f.down
+        f.util = f.busy
+        res[s.id] = f
+      }
+      return { span, shipped: this.shipped - b.shipped, st: res }
+    }
+    /** units per production day over the window */
+    perDay(w = this.windowSec) {
+      const b = this._base(w)
+      const span = this.t - b.t
+      if (span < 60) return 0
+      return ((this.shipped - b.shipped) / span) * this.plan.daySec * this.plan.perToken
+    }
+    bottleneck(w = this.windowSec) {
+      const win = this.window(w)
+      let best = null, bv = -1
+      for (const s of this.list) {
+        const v = win.st[s.id].active
+        if (v > bv + 1e-6) { bv = v; best = s.id }
+      }
+      return { id: best, active: bv, win }
+    }
+    wip() {
+      let n = 0
+      for (const s of this.list) {
+        for (const k in s.inputs) if (k !== '$src') n += s.inputs[k].length
+        for (const sv of s.servers) n += sv.jobs.length + sv.out.length
+      }
+      return n
+    }
+    /** wall clock of the production clock */
+    clock() {
+      const c = this.plan.cal, day = Math.floor(this.t / this.plan.daySec), off = this.t - day * this.plan.daySec
+      const h = c.startHour + off / 3600
+      const shift = Math.min(c.shifts - 1, Math.floor(off / (c.hoursPerShift * 3600)))
+      return { day: day + 1, hh: Math.floor(h) % 24, mm: Math.floor((h * 60) % 60), shift: 'ABC'[shift] || String(shift + 1) }
+    }
+    /** progress 0..1 of a machine's current cycle */
+    progress(sv) {
+      if (sv.state === 'busy') return Math.min(1, (sv.done + (this.t - sv.segStart)) / (sv.cycle || 1))
+      if (sv.state === 'down') return Math.min(1, sv.done / (sv.cycle || 1))
+      return sv.state === 'blocked' ? 1 : 0
+    }
+
+    /* ---- what-if, applied live */
+    setServers(id, n) {
+      const s = this.st[id]
+      n = Math.max(1, Math.round(n))
+      for (const sv of s.servers) if (sv.retire && s.servers.filter((x) => !x.retire).length < n) sv.retire = false
+      let live = s.servers.filter((x) => !x.retire).length
+      while (live < n) { this._addServer(s); live++ }
+      while (live > n) {
+        const idle = s.servers.find((x) => !x.retire && x.state === 'idle')
+        const sv = idle || [...s.servers].reverse().find((x) => !x.retire)
+        if (sv.state === 'idle') this._dropServer(sv)
+        else sv.retire = true
+        live--
+      }
+      this._kick(s)
+      this._flush()
+    }
+    setCT(id, ct) { this.st[id].ct = Math.max(0.01, ct) }
+    setBuffer(id, cap) {
+      const s = this.st[id]
+      s.cap = Math.max(1, Math.round(cap))
+      for (const p of s.after) this._kick(this.st[p])
+      this._flush()
+    }
+    setRelease(mode) {
+      if (mode === this.release) return
+      this.release = mode
+      if (mode === 'takt') for (const s of this.sources) this._at(this.t, () => this._release(s))
+    }
+    /** forget the measurement window, so the HUD shows the new line quickly */
+    resetWindow() {
+      this.snaps = [{ t: this.t, shipped: this.shipped, st: Object.fromEntries(this.list.map((s) => [s.id, this.totals(s)])) }]
+    }
+    /** the current parameters as overrides for a forecast */
+    overrides() {
+      const o = {}
+      for (const s of this.list) o[s.id] = { servers: s.servers.filter((x) => !x.retire).length, ct: s.ct, buffer: s.cap }
+      return o
+    }
+  }
+  FS.Sim = Sim
+
+  /**
+   * Run a fresh simulation for `days` production days (after `warm` days of
+   * warm up) with optional per station overrides and return the result.
+   * This is what the inspector's "forecast" line and scripts/check.mjs use.
+   */
+  FS.forecast = function forecast(plan, over = {}, opts = {}) {
+    const days = opts.days || 5, warm = Math.max(opts.warm != null ? opts.warm : 0.5, (plan.pathCT * 2.5) / plan.daySec)
+    const p = Object.assign({}, plan, {
+      stations: plan.stations.map((d) => Object.assign({}, d, over[d.id] || {})),
+    })
+    const sim = new Sim(p, { seed: opts.seed != null ? opts.seed : plan.seed, release: opts.release, snapEvery: 600 })
+    sim.runUntil(warm * plan.daySec)
+    sim.resetWindow()
+    const t0 = sim.t, s0 = sim.shipped, scrap0 = sim.scrapped
+    sim.runUntil(t0 + days * plan.daySec)
+    const span = sim.t - t0
+    const w = sim.window(span + 1)
+    const bn = sim.bottleneck(span + 1)
+    return {
+      perDay: ((sim.shipped - s0) / span) * plan.daySec * plan.perToken,
+      scrapPerDay: ((sim.scrapped - scrap0) / span) * plan.daySec * plan.perToken,
+      bottleneck: bn.id,
+      st: w.st,
+      servers: Object.fromEntries(sim.list.map((s) => [s.id, s.servers.length])),
+      wip: sim.wip(),
+      leadTime: sim.leadEw,
+      failures: Object.fromEntries(sim.list.map((s) => [s.id, s.failures])),
+      days,
+    }
+  }
+
+  FS.rng = mulberry32
+  FS.lognormal = lognormal
+})(typeof globalThis !== 'undefined' ? globalThis : window)
+</script>
+<script>/*
+ * ay-factory-skill · 平面绘制内核 (plan.js)
+ *
+ * 投影约定：俯视正交平面（plan view）。没有透视、没有相机、没有 WebGL。
+ * 物体的"厚"用**统一方向的高度块**表达：底面沿 (+dx, +dy) 平移一个正比于
+ * 真实高度的距离，露出南/东两条侧壁；顶面永远画在正位、永远是主角。
+ * 这样既有实体的分量感，又不改变俯视读图（布局、缓冲、物流仍然一眼可读）。
+ *
+ * 光照约定：太阳在西北（左上），所以——
+ *   阴影、侧壁、AO 全部落向东南；
+ *   顶面渐变从左上偏亮到右下偏暗。
+ * 全场景统一，不许有例外，否则立刻显得"贴纸感"。
+ *
+ * 单位：真实米制。P = px/m。所有构件按真实尺寸画。
+ */
+;(function (root) {
+  'use strict'
+  const AY = (root.AY = root.AY || {})
+
+  const P = 34 // px per metre
+  const SUN = 0 // 光照正上方：高度块只向下露侧壁。这样线体镜像折叠时
+                 // 也不会出现"两处光源"——俯视图里这是最诚实的做法。
+  const RELIEF = 0.115 // 每米高度对应的像素厚度（relative to P）
+
+  /* ------------------------------------------------------------- 调色 */
+  const C = {
+    cream: '#efe8d8', paper: '#f7f2e6', bone: '#e2dccd', sand: '#d8cfba',
+    teal: '#2e7d83', sea: '#3f9a8f', orange: '#e2713a', blue: '#3e6ea6',
+    navy: '#26405f', yellow: '#e6b442', green: '#5c9a63', red: '#c7473a',
+    graphite: '#40444a', charcoal: '#272a2e', steel: '#a9b0b6', alu: '#c9ced2',
+    chrome: '#dfe4e7', copper: '#b8763f',
+    floor: '#b5b0a4', floorLit: '#c0bbaf', walk: '#9aab87', tape: '#e8bd3f',
+    glass: '#dbe9ec', screen: '#8fd8d0',
+  }
+
+  /* ------------------------------------------------------------- 工具 */
+  const n2 = (v) => (Math.round(v * 100) / 100)
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+  function at(o) {
+    let s = ''
+    for (const k in o) {
+      const v = o[k]
+      if (v == null || v === false) continue
+      s += ` ${k}="${typeof v === 'number' ? n2(v) : v}"`
+    }
+    return s
+  }
+  const el = (tag, o, inner) => `<${tag}${at(o)}${inner != null ? `>${inner}</${tag}>` : '/>'}`
+  const rect = (x, y, w, d, o = {}) => el('rect', Object.assign({ x, y, width: w, height: d }, o))
+  const rr = (x, y, w, d, r, o = {}) => rect(x, y, w, d, Object.assign({ rx: r }, o))
+  const circ = (x, y, r, o = {}) => el('circle', Object.assign({ cx: x, cy: y, r }, o))
+  const line = (x1, y1, x2, y2, o = {}) => el('line', Object.assign({ x1, y1, x2, y2 }, o))
+  const path = (d, o = {}) => el('path', Object.assign({ d }, o))
+  const txt = (x, y, s, o = {}) => el('text', Object.assign({ x, y }, o), esc(s))
+  const g = (o, inner) => el('g', o, inner)
+  const deg = (a) => (a * 180) / Math.PI
+
+  /* 真实高度 → 像素厚度（统一方向，正交，不做透视缩放） */
+  const relief = (h) => Math.max(2, h * P * RELIEF)
+
+  /* ------------------------------------------------------------- 材质 */
+  // 顶面：左上亮 → 右下暗，两色即可，别加第三层（会脏）
+  const FILL = {
+    body: 'url(#gBody)', bodyCool: 'url(#gCool)', bodyWarm: 'url(#gWarm)',
+    steel: 'url(#gSteel)', alu: 'url(#gAlu)', glass: 'url(#gGlass)',
+    floor: C.floor, mat: 'url(#gMat)',
+  }
+  const SIDE = {
+    body: '#d3c9b4', bodyCool: '#c3c5c0', bodyWarm: '#d6c7ad',
+    steel: '#8e959b', alu: '#aab1b6', glass: '#bdcdd0',
+  }
+
+  /**
+   * 高度块：底面（阴影侧壁）沿东南平移，顶面正位。
+   * 这是"写实但不 3D"的唯一手段，全场景只用这一个函数造厚度。
+   * 三层影：投在地上的长影（光源西北）、贴地接触影、侧壁。少一层就飘。
+   */
+  function block(x, y, w, d, r, h, o = {}) {
+    const k = relief(h)
+    const dx = k * SUN, dy = k
+    const topFill = o.fill || FILL.body
+    const side = o.side || SIDE.body
+    const stroke = o.stroke === undefined ? 'rgba(48,40,28,.42)' : o.stroke
+    const sw = o.sw || 1.1
+    const base = o.r != null ? o.r : r
+    let out = ''
+    // 投在地上的长影：只给"高"的东西，矮件投影太长会脏
+    if (h > 0.7) out += rr(x + 2, y + dy + 8, w + 3, d, base, { fill: '#2b2418', opacity: 0.16, filter: 'url(#fSoft)' })
+    // 接触阴影（紧贴底部，短、实）——物体"落地"的关键
+    out += rr(x + dx * 0.75, y + dy * 0.85, w, d, base, { fill: '#2b2418', opacity: 0.20, filter: 'url(#fContact)' })
+    // 侧壁：两层平移叠出南、东两面
+    out += rr(x + dx, y + dy, w, d, base, { fill: side })
+    if (o.side2) out += rr(x + dx * 0.5, y + dy * 0.5, w, d, base, { fill: o.side2 })
+    // 顶面
+    out += rr(x, y, w, d, base, { fill: topFill, stroke, 'stroke-width': sw })
+    // 顶面内描边（钣金拼缝的高光），不加立体感但让边缘"硬"
+    if (o.hl !== false) out += rr(x + 0.8, y + 0.8, w - 1.6, d - 1.6, Math.max(0, base - 0.8), { fill: 'none', stroke: 'rgba(255,255,255,.46)', 'stroke-width': 0.8 })
+    return out
+  }
+
+  /** 圆柱高度块：罐、釜、回转台、卷轴 */
+  function cylinder(cx, cy, r, h, o = {}) {
+    const k = relief(h)
+    const dx = k * SUN, dy = k
+    const side = o.side || SIDE.steel
+    let out = ''
+    if (h > 0.7) out += circ(cx + 2, cy + dy + 8, r, { fill: '#2b2418', opacity: 0.17, filter: 'url(#fSoft)' })
+    out += circ(cx + dx * 0.75, cy + dy * 0.85, r, { fill: '#2b2418', opacity: 0.2, filter: 'url(#fContact)' })
+    out += circ(cx + dx, cy + dy, r, { fill: side })
+    out += circ(cx, cy, r, { fill: o.fill || FILL.steel, stroke: o.stroke || 'rgba(48,54,58,.5)', 'stroke-width': o.sw || 1.1 })
+    if (o.inner !== false) out += circ(cx, cy, r * 0.985, { fill: 'none', stroke: 'rgba(255,255,255,.5)', 'stroke-width': 0.9 })
+    return out
+  }
+
+  /* ------------------------------------------------------- SVG defs */
+  function defs() {
+    return `<defs>
+  <linearGradient id="gBody" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#fffdf5"/><stop offset=".5" stop-color="#f3ecdd"/><stop offset="1" stop-color="#dbcfb6"/>
+  </linearGradient>
+  <linearGradient id="gCool" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#fdfdfb"/><stop offset=".5" stop-color="#eaeae4"/><stop offset="1" stop-color="#cbcbc2"/>
+  </linearGradient>
+  <linearGradient id="gWarm" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#f3e6cc"/><stop offset=".55" stop-color="#e6d4b2"/><stop offset="1" stop-color="#cdb68f"/>
+  </linearGradient>
+  <linearGradient id="gSteel" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#e4e9eb"/><stop offset=".5" stop-color="#b3bbc1"/><stop offset="1" stop-color="#828a90"/>
+  </linearGradient>
+  <linearGradient id="gAlu" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#e2e6e8"/><stop offset="1" stop-color="#aeb5ba"/>
+  </linearGradient>
+  <linearGradient id="gMat" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#c3cbb8"/><stop offset="1" stop-color="#a6b096"/>
+  </linearGradient>
+  <radialGradient id="gGlass" cx=".35" cy=".25" r=".9">
+    <stop offset="0" stop-color="#f0f9fb" stop-opacity=".85"/><stop offset=".6" stop-color="#d3e6ea" stop-opacity=".55"/><stop offset="1" stop-color="#b9d3d9" stop-opacity=".7"/>
+  </radialGradient>
+  <radialGradient id="gBowl" cx=".35" cy=".3" r=".8">
+    <stop offset="0" stop-color="#f4f7f8"/><stop offset=".65" stop-color="#cdd4d8"/><stop offset="1" stop-color="#a5adb3"/>
+  </radialGradient>
+  <radialGradient id="gWarmPool" cx=".3" cy=".2" r=".9">
+    <stop offset="0" stop-color="#fff6dd" stop-opacity=".55"/><stop offset="1" stop-color="#fff6dd" stop-opacity="0"/>
+  </radialGradient>
+
+  <pattern id="pTiles" width="${P * 0.75}" height="${P * 0.75}" patternUnits="userSpaceOnUse">
+    <path d="M0 0H${P * 0.75}M0 0V${P * 0.75}" fill="none" stroke="rgba(90,84,72,.10)" stroke-width=".7"/>
+  </pattern>
+  <pattern id="pTilesBig" width="${P * 3}" height="${P * 3}" patternUnits="userSpaceOnUse">
+    <path d="M0 0H${P * 3}M0 0V${P * 3}" fill="none" stroke="rgba(80,74,62,.14)" stroke-width="1"/>
+  </pattern>
+  <pattern id="pHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <path d="M0 0V7" stroke="rgba(55,58,62,.55)" stroke-width="1.6"/>
+  </pattern>
+  <pattern id="pHatchFine" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <path d="M0 0V5" stroke="rgba(55,58,62,.35)" stroke-width="1"/>
+  </pattern>
+  <pattern id="pGrate" width="8" height="6" patternUnits="userSpaceOnUse">
+    <rect width="8" height="6" fill="#6f7478"/>
+    <path d="M0 1.5H8M0 4.5H8" stroke="#4a4e52" stroke-width="1.2"/>
+  </pattern>
+  <pattern id="pChevron" width="14" height="14" patternUnits="userSpaceOnUse">
+    <path d="M0 4 L7 9 L14 4" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2"/>
+  </pattern>
+  <pattern id="pWalk" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <path d="M0 0V10" stroke="rgba(255,255,255,.18)" stroke-width="3"/>
+  </pattern>
+  <pattern id="pDots" width="6" height="6" patternUnits="userSpaceOnUse">
+    <circle cx="1.5" cy="1.5" r=".7" fill="rgba(60,56,46,.18)"/>
+  </pattern>
+
+  <filter id="fSoft" x="-30%" y="-30%" width="180%" height="180%">
+    <feDropShadow dx="5" dy="8" stdDeviation="5.5" flood-color="#2a2318" flood-opacity=".22"/>
+  </filter>
+  <filter id="fContact" x="-20%" y="-20%" width="150%" height="150%">
+    <feGaussianBlur stdDeviation="2.2"/>
+  </filter>
+  <filter id="fBlur8" x="-40%" y="-40%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+  <filter id="fBlur14" x="-60%" y="-60%" width="240%" height="240%"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="fGlow" x="-60%" y="-60%" width="220%" height="220%">
+    <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</defs>`
+  }
+
+  /* ----------------------------------------------------- 地坪工艺 */
+  /** 安全黄线（虚线，贴地） */
+  function safetyLine(x1, y1, x2, y2, o = {}) {
+    return line(x1, y1, x2, y2, Object.assign({ stroke: C.tape, 'stroke-width': 4.5, 'stroke-dasharray': '16 9', 'stroke-linecap': 'butt', opacity: 0.95 }, o))
+  }
+  /** 通道（绿色环氧 + 斜纹） */
+  function walkway(x, y, w, d) {
+    return rect(x, y, w, d, { fill: C.walk, opacity: 0.92 }) + rect(x, y, w, d, { fill: 'url(#pWalk)', opacity: 0.7 }) +
+      rect(x, y, w, d, { fill: 'none', stroke: 'rgba(255,255,255,.5)', 'stroke-width': 2 })
+  }
+  /** 地面导向箭头 */
+  function floorArrow(x, y, s = 1, color = 'rgba(255,255,255,.62)') {
+    return path(`M${x} ${y - 7 * s}l${11 * s} ${7 * s}l${-11 * s} ${7 * s}z`, { fill: color })
+  }
+  /** 检修地沟 / 排水 */
+  function drain(x, y, w, d) {
+    return rect(x, y, w, d, { fill: 'url(#pGrate)', stroke: '#3d4145', 'stroke-width': 1 }) +
+      rect(x, y, w, d, { fill: 'none', stroke: 'rgba(255,255,255,.25)', 'stroke-width': .8 })
+  }
+  /** 电缆桥架（贴地走过，双线 + 支吊点） */
+  function cableTray(pts) {
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ')
+    let s = path(d, { fill: 'none', stroke: '#7d838a', 'stroke-width': 7, 'stroke-linecap': 'round', opacity: .55 })
+    s += path(d, { fill: 'none', stroke: '#c8ced3', 'stroke-width': 4, 'stroke-linecap': 'round' })
+    s += path(d, { fill: 'none', stroke: 'rgba(70,76,82,.5)', 'stroke-width': 1, 'stroke-dasharray': '3 4' })
+    return s
+  }
+
+  /** 地面分区：环氧地坪块 + 边线 + 区名（备料区、成品暂存、检修区） */
+  function zone(x, y, w, d, o = {}) {
+    let s = rect(x, y, w, d, { fill: o.fill || 'rgba(255,251,238,.30)' })
+    s += rect(x, y, w, d, { fill: 'none', stroke: o.stroke || 'rgba(74,66,50,.30)', 'stroke-width': 1.4, 'stroke-dasharray': o.dash || '0' })
+    if (o.label) s += txt(x + 10, y + 17, o.label, { class: 'ay-zone' })
+    return s
+  }
+
+
+  /**
+   * 工程图图例：比例尺 + 指北针。
+   * 两者永远并排、基线对齐、中间留 14px 间隙——单独摆很容易骑到一起。
+   * 返回 { svg, box }；box 用于 lint 判定，避免和别的东西叠。
+   */
+  function marks(frame, o = {}) {
+    const W = frame.W, H = frame.H
+    const y = o.y != null ? o.y : 3.2 * P
+    const m = o.meters || 5
+    const R = 15
+    const nx = W - 1.5 * P - R      // 指北针圆心
+    const sx = nx - R - 16 - m * P  // 比例尺左端（右侧留 16 间隙）
+    let s = ''
+    // 比例尺
+    const seg = (m * P) / 10
+    for (let i = 0; i < 10; i++) s += rect(sx + i * seg, y - 2.5, seg, 5, { fill: i % 2 ? '#2f3338' : '#f6f1e4' })
+    s += rect(sx, y - 2.5, m * P, 5, { fill: 'none', stroke: 'rgba(45,40,30,.6)', 'stroke-width': 1 })
+    s += txt(sx, y - 9, '0', { class: 'scale' })
+    s += txt(sx + m * P, y - 9, m + ' m', { class: 'scale', 'text-anchor': 'end' })
+    // 指北针
+    s += circ(nx, y, R, { fill: 'rgba(246,241,228,.92)', stroke: 'rgba(60,52,38,.42)' })
+    s += path(`M${nx} ${y - 11} L${nx + 5} ${y + 5} L${nx} ${y + 1} L${nx - 5} ${y + 5} Z`, { fill: '#2f3338' })
+    s += txt(nx, y - R - 4, 'N', { class: 'scale', 'text-anchor': 'middle' })
+    const bx = sx - 4, by = y - R - 6
+    return { svg: s, box: { x: bx, y: by, w: nx + R + 4 - bx, h: R * 2 + 12 } }
+  }
+
+  /* --------------------------------------------------------- 道具 */
+  const props = {
+    /** 俯视人物：肩 + 安全帽，小到刚好给人尺度感 */
+    person(x, y, o = {}) {
+      const suit = o.suit || '#41506b', hat = o.hat || '#e6b442'
+      const r = 2.9
+      let s = ''
+      s += el('ellipse', { cx: x + 3, cy: y + 4, rx: r * 2.2, ry: r * 1.7, fill: '#2a2318', opacity: .2, filter: 'url(#fContact)' })
+      s += rr(x - r * 1.75, y - r * 1.0, r * 3.5, r * 2.0, r * .9, { fill: suit })
+      s += rr(x - r * .95, y - r * 2.1, r * 1.9, r * 2.4, r * .95, { fill: o.jacket || suit })
+      s += circ(x, y - r * .9, r * 1.28, { fill: hat })
+      s += circ(x - r * .45, y - r * 1.25, r * .3, { fill: 'rgba(255,255,255,.45)' })
+      if (o.arm) s += line(x - r * 1.6, y + r * .2, x - r * 2.7, y - r * 1.3, { stroke: suit, 'stroke-width': r * .9, 'stroke-linecap': 'round' })
+      return g({ opacity: .98 }, s)
+    },
+
+    /** 托盘 + 缠绕膜货垛（俯视看最上一层箱子的缝 + 膜反光） */
+    pallet(x, y, o = {}) {
+      const w = 1.2 * P, d = 1.0 * P
+      const load = o.load !== false
+      let s = ''
+      s += rr(x + 4, y + 6, w, d, 1.5, { fill: '#2a2318', opacity: .24, filter: 'url(#fContact)' })
+      s += rr(x, y, w, d, 1.5, { fill: '#c9a878', stroke: 'rgba(80,58,32,.55)', 'stroke-width': .9 })
+      for (let i = 1; i < 5; i++) s += line(x + (w / 5) * i, y + 1, x + (w / 5) * i, y + d - 1, { stroke: 'rgba(80,58,32,.4)', 'stroke-width': .8 })
+      if (load) {
+        const iw = w * .88, id = d * .86, ix = x + (w - iw) / 2, iy = y + (d - id) / 2
+        s += rr(ix, iy, iw, id, 1.2, { fill: o.fill || '#dfe3e0', stroke: 'rgba(70,78,74,.5)', 'stroke-width': .9 })
+        // 最上一层纸箱：2×2 缝，让"一垛货"看得见
+        if (o.cases !== false) {
+          const cw = iw / 2, cd = id / 2
+          for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+            s += rr(ix + i * cw + 1, iy + j * cd + 1, cw - 2, cd - 2, .8, { fill: o.case || '#e8e2d2', stroke: 'rgba(90,78,56,.4)', 'stroke-width': .7 })
+            s += line(ix + i * cw + 3, iy + j * cd + 3, ix + i * cw + cw - 4, iy + j * cd + 3, { stroke: 'rgba(255,255,255,.65)', 'stroke-width': .9 })
+          }
+        }
+        // 膜的反光条
+        s += line(ix + 2, iy + 2.5, ix + iw * .55, iy + 2.5, { stroke: 'rgba(255,255,255,.85)', 'stroke-width': 1.8 })
+        s += line(ix + iw * .28, iy + id - 2.5, ix + iw - 2, iy + id - 2.5, { stroke: 'rgba(255,255,255,.6)', 'stroke-width': 1.3 })
+      }
+      return s
+    },
+
+    /** 周转笼车（俯视：框 + 网片 + 脚轮） */
+    cart(x, y, o = {}) {
+      const w = 1.1 * P, d = 0.75 * P
+      let s = rr(x + 4, y + 5, w, d, 2, { fill: '#2a2318', opacity: .22, filter: 'url(#fContact)' })
+      s += rr(x, y, w, d, 2, { fill: o.fill || '#8d949a', stroke: 'rgba(40,44,48,.6)', 'stroke-width': 1 })
+      s += rr(x + 3, y + 3, w - 6, d - 6, 1, { fill: 'url(#pHatchFine)', opacity: .6 })
+      for (const [cx, cy] of [[x + 5, y + 5], [x + w - 5, y + 5], [x + 5, y + d - 5], [x + w - 5, y + d - 5]]) s += circ(cx, cy, 2.2, { fill: '#33373b' })
+      return s
+    },
+
+    /** 油桶（200 L，D 580） */
+    drum(x, y, o = {}) {
+      const r = 0.29 * P
+      const col = o.color || '#4f6f8f'
+      let s = ''
+      s += circ(x + 3, y + 4, r, { fill: '#2a2318', opacity: .24, filter: 'url(#fContact)' })
+      s += circ(x, y, r, { fill: col, stroke: 'rgba(20,30,40,.35)', 'stroke-width': .8 })
+      s += circ(x, y, r * .8, { fill: 'none', stroke: 'rgba(255,255,255,.28)', 'stroke-width': .9 })
+      s += circ(x, y, r * .22, { fill: '#3a3f44' })
+      s += circ(x - r * .3, y - r * .3, r * .18, { fill: 'rgba(255,255,255,.3)' })
+      return s
+    },
+
+    /** IBC 吨桶（1.0 × 1.2） */
+    ibc(x, y, o = {}) {
+      const w = 1.0 * P, d = 1.2 * P
+      return block(x, y, w, d, 2, 1.15, { fill: 'url(#gCool)', side: '#b9bcb6' }) +
+        rect(x + 4, y + 4, w - 8, d - 8, { fill: '#b9c6c4', opacity: .55, stroke: 'rgba(90,100,98,.3)' }) +
+        rect(x + 4, y + 4, w - 8, d - 8, { fill: 'none', stroke: 'rgba(255,255,255,.5)', 'stroke-width': 1.5 }) +
+        rect(x + 4, y + d / 2 - 3, w - 8, 6, { fill: 'rgba(255,255,255,.35)' })
+    },
+
+    /** 料箱 / 周转筐堆 */
+    bins(x, y, cols = 2, rows = 2, color = '#3e6ea6') {
+      const s = 0.42 * P
+      let out = ''
+      for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+        const bx = x + i * (s + 3), by = y + j * (s * .78 + 3)
+        out += rr(bx + 2, by + 3, s, s * .78, 1.5, { fill: '#2a2318', opacity: .18, filter: 'url(#fContact)' })
+        out += rr(bx, by, s, s * .78, 1.5, { fill: color, stroke: 'rgba(20,30,40,.3)', 'stroke-width': .7 })
+        out += rr(bx + 2.5, by + 2.5, s - 5, s * .78 - 5, 1, { fill: 'none', stroke: 'rgba(255,255,255,.4)', 'stroke-width': 1.2 })
+      }
+      return out
+    },
+
+    /** 叉车（俯视，3.2 × 1.2，含货叉） */
+    forklift(x, y, o = {}) {
+      const w = 2.2 * P, d = 1.15 * P
+      const col = o.color || '#e0a33a'
+      let s = ''
+      s += rr(x + 4, y + 6, w, d, 3, { fill: '#2a2318', opacity: .26, filter: 'url(#fContact)' })
+      s += rr(x, y, w, d, 3, { fill: col, stroke: 'rgba(90,60,10,.4)', 'stroke-width': .9 })
+      s += rr(x + 6, y + 4, w * .34, d - 8, 2, { fill: '#3a3f44' }) // 机罩
+      s += rr(x + w * .42, y + 6, w * .2, d - 12, 2, { fill: '#2f3437' }) // 座椅
+      s += rr(x + w * .62, y + 3, 5, d - 6, 1, { fill: 'rgba(255,255,255,.5)' }) // 防护架
+      s += line(x - 12, y + d * .3, x - 12, y + d * .7, { stroke: '#6d7276', 'stroke-width': 3 })
+      s += line(x - 12, y + d * .3, x, y + d * .3, { stroke: '#6d7276', 'stroke-width': 2.4 })
+      s += line(x - 12, y + d * .7, x, y + d * .7, { stroke: '#6d7276', 'stroke-width': 2.4 })
+      return s
+    },
+
+    /** 安全围栏（俯视：网片带 + 立柱 + 淡底），pts 为折线 */
+    railing(pts, o = {}) {
+      const col = o.color || 'rgba(132,140,146,.95)'
+      const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ')
+      let s = path(d, { fill: 'none', stroke: 'rgba(255,255,255,.35)', 'stroke-width': 5, 'stroke-linecap': 'round' })
+      s += path(d, { fill: 'none', stroke: col, 'stroke-width': 1.4 })
+      // 网片：沿线的短斜线
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x1, y1] = pts[i], [x2, y2] = pts[i + 1]
+        const len = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.round(len / 9))
+        for (let k = 0; k < n; k++) {
+          const t = k / n
+          const px = x1 + (x2 - x1) * t, py = y1 + (y2 - y1) * t
+          s += line(px - 2, py + 2.2, px + 2, py - 2.2, { stroke: 'rgba(120,128,134,.55)', 'stroke-width': .8 })
+        }
+        // 立柱
+        const np = Math.max(1, Math.round(len / 34))
+        for (let k = 0; k <= np; k++) {
+          const t = k / np
+          const px = x1 + (x2 - x1) * t, py = y1 + (y2 - y1) * t
+          s += rr(px - 2.4, py - 2.4, 4.8, 4.8, 1, { fill: '#6f757a' })
+        }
+      }
+      return s
+    },
+
+    /** 电气柜 / 控制柜 */
+    cabinet(x, y, o = {}) {
+      const w = (o.w || 1.6) * P, d = (o.d || 0.6) * P
+      let s = block(x, y, w, d, 1.5, o.h || 2.0, { fill: 'url(#gCool)', side: '#bcbfba' })
+      for (let i = 1; i < 3; i++) s += line(x + (w / 3) * i, y + 3, x + (w / 3) * i, y + d - 3, { stroke: 'rgba(60,64,60,.35)', 'stroke-width': 1 })
+      s += rr(x + 4, y + 4, 6, 3, .6, { fill: '#7fbf8a' })
+      return s
+    },
+
+    /** 桌面 / 工具台 */
+    workbench(x, y, w = 2.0, d = 0.8) {
+      return block(x, y, w * P, d * P, 2, 0.9, { fill: 'url(#gWarm)', side: '#c8b393' }) +
+        rect(x + 6, y + 6, w * P - 12, d * P - 12, { fill: 'rgba(90,70,40,.12)' })
+    },
+
+    /** 灭火器 / 洗眼器 / 急救点 */
+    safety(x, y, kind = 'ext') {
+      if (kind === 'ext') return circ(x, y, 6, { fill: C.red, stroke: 'rgba(60,10,10,.4)', 'stroke-width': .8 }) + circ(x, y, 2, { fill: 'rgba(255,255,255,.6)' })
+      if (kind === 'eyewash') return rr(x - 7, y - 4, 14, 8, 2, { fill: '#8fbf9a', stroke: '#4d7a58' })
+      return rr(x - 7, y - 7, 14, 14, 2, { fill: '#e9e3d0', stroke: '#b8ae92' }) + line(x, y - 5, x + 5, y + 1, { stroke: C.red, 'stroke-width': 2 })
+    },
+  }
+
+  AY.P = P
+  AY.C = C
+  AY.SUN = SUN
+  AY.relief = relief
+  AY.FILL = FILL
+  AY.SIDE = SIDE
+  AY.S = { n2, esc, at, el, rect, rr, circ, line, path, txt, g, deg }
+  AY.patterns = defs
+  AY.block = block
+  AY.cylinder = cylinder
+  AY.props = props
+  AY.floor = { safetyLine, walkway, floorArrow, drain, cableTray, zone, marks }
+})(typeof globalThis !== 'undefined' ? globalThis : window)
+</script>
+<script>/*
+ * ay-factory-skill · 写实设备平面图库 (machines.js)
+ *
+ * 每台机一台"平面施工图"：外轮廓是真实占地（米 × P），内部画到零件级——
+ * 护罩立柱、观察窗、回转转盘与喷嘴环、星轮、阀门手轮、接线槽、铭牌、地脚。
+ * 局部坐标原点 = 占地中心，x 向东、y 向南。
+ *
+ * 动画钩子（由 plant.js 统一驱动，JS 而不是 CSS，保证暂停/倍速一致）：
+ *   .ay-rot    data-rpm  data-dir  data-cx  data-cy     回转件
+ *   .ay-belt   data-period                              皮带花纹
+ *   .ay-glow   data-hz                                  窗口/屏幕发光
+ *   .ay-lamp                                            三色灯（plant 按状态染色）
+ *
+ * 返回：
+ *   { w, d, h, kind, svg, entry:[x,y], exit:[x,y], inner:[[x,y],...] }
+ *   w/d/h 为真实米制；entry/exit/inner 是局部像素坐标，供 plant 生成产品路径。
+ */
+;(function (root) {
+  'use strict'
+  const AY = (root.AY = root.AY || {})
+  const { S, C, block, cylinder, props } = AY
+  const { rect, rr, circ, line, path, txt, g, n2 } = S
+  const P = AY.P
+  const M = 0.5 // 半米
+
+  /* 局部工装：以占地中心为原点 */
+  const box = (x, y, w, d, h, o = {}) => block(x, y, w, d, o.r == null ? 2 : o.r, h, o)
+  const cyl = (x, y, r, h, o = {}) => cylinder(x, y, r, h, o)
+  const tag = (x, y, s, o = {}) => txt(x, y, s, Object.assign({ class: 'ay-tag', 'text-anchor': 'middle' }, o))
+  const feet = (x, y, w, d) => {
+    let s = ''
+    for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      s += circ(x + sx * w, y + sy * d, 2.2, { fill: '#6b7075', stroke: 'rgba(40,44,48,.5)', 'stroke-width': .6 })
+    }
+    return s
+  }
+  /** 护罩：四角立柱 + 顶部框 + 玻璃面（俯视看就是一圈细框） */
+  const guard = (x, y, w, d, o = {}) => {
+    const col = o.color || '#b9c0c5'
+    let s = ''
+    s += rr(x, y, w, d, 3, { fill: 'url(#gGlass)', stroke: 'rgba(120,150,155,.55)', 'stroke-width': 1 })
+    // 玻璃分格
+    s += line(x + w / 2, y, x + w / 2, y + d, { stroke: 'rgba(120,150,155,.45)', 'stroke-width': .9 })
+    s += line(x, y + d / 2, x + w, y + d / 2, { stroke: 'rgba(120,150,155,.35)', 'stroke-width': .8 })
+    // 立柱
+    for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      s += rr(sx ? x + w - 3.2 : x, sy ? y + d - 3.2 : y, 3.2, 3.2, .8, { fill: col })
+    }
+    if (o.bars !== false) {
+      s += line(x + 3, y + 1.2, x + w - 3, y + 1.2, { stroke: col, 'stroke-width': 1.6 })
+      s += line(x + 1.2, y + 3, x + 1.2, y + d - 3, { stroke: col, 'stroke-width': 1.2 })
+    }
+    return s
+  }
+  let UID = 0
+  /** 输送带截面（俯视）：两条侧板 + 带面 + 动态花纹（裁剪组整体平移，花纹才动） */
+  const belt = (x, y, w, d, o = {}) => {
+    const col = o.color || '#3a3d42'
+    const id = 'aybc' + ++UID
+    let s = ''
+    s += rect(x, y, w, d, { fill: '#2e3135', opacity: .25 })
+    s += rect(x + 2, y + 2, w - 4, d - 4, { fill: '#4a4e53' })
+    s += `<clipPath id="${id}"><rect x="${n2(x + 3.5)}" y="${n2(y + 4)}" width="${n2(w - 7)}" height="${n2(d - 8)}" rx="1"/></clipPath>`
+    s += `<g clip-path="url(#${id})"><g class="ay-belt" data-period="14" data-speed="26">`
+    s += rect(x + 3.5 - 14, y + 4, w - 7 + 28, d - 8, { fill: '#6f747a' })
+    s += rect(x + 3.5 - 14, y + 4, w - 7 + 28, d - 8, { fill: 'url(#pChevron)' })
+    s += `</g></g>`
+    s += line(x, y + 1.1, x + w, y + 1.1, { stroke: col, 'stroke-width': 2 })
+    s += line(x, y + d - 1.1, x + w, y + d - 1.1, { stroke: col, 'stroke-width': 2 })
+    return s
+  }
+  /** 辊道：一排小圆辊 */
+  const rollerBed = (x, y, w, d, o = {}) => {
+    const step = 11
+    let s = rect(x, y, w, d, { fill: '#5b6066', rx: 2 })
+    for (let i = x + 5; i < x + w - 3; i += step) {
+      s += line(i, y + 2.5, i, y + d - 2.5, { stroke: '#9aa1a7', 'stroke-width': 2.2 })
+      s += line(i + 1, y + 2.5, i + 1, y + d - 2.5, { stroke: 'rgba(255,255,255,.25)', 'stroke-width': .7 })
+    }
+    return s
+  }
+  /** HMI 悬臂 + 屏幕 */
+  const hmi = (x, y, side, label) => {
+    const dx = side === 'e' ? 1 : side === 'w' ? -1 : 0
+    const dy = side === 's' ? 1 : side === 'n' ? -1 : 0
+    const ax = x + dx * 10, ay = y + dy * 10
+    let s = line(x, y, ax, ay, { stroke: '#5c6167', 'stroke-width': 3, 'stroke-linecap': 'round' })
+    s += circ(ax, ay, 3.2, { fill: '#3c4045' })
+    const pw = 15, pd = 11
+    s += rr(ax - pw / 2, ay - pd / 2, pw, pd, 2, { fill: '#3a3e43', stroke: 'rgba(20,24,28,.6)', 'stroke-width': .8 })
+    s += rect(ax - pw / 2 + 2, ay - pd / 2 + 2, pw - 4, pd - 4, { fill: '#7fd8cf', class: 'ay-glow', 'data-hz': 1.4, opacity: .95 })
+    if (label) s += tag(ax, ay + pd / 2 + 7, label, { opacity: .5 })
+    return s
+  }
+  /** 铭牌：真实设备都有一块。只画金属板与压印线，不写字——
+      线体折成 U 形后右段是镜像的，任何文字都会被镜像掉。 */
+  const plate = (x, y, s, o = {}) => {
+    const w = Math.max(22, String(s || '').length * 3.2)
+    return rr(x - w / 2, y - 4.5, w, 9, 1.2, Object.assign({ fill: 'rgba(250,248,240,.9)', stroke: 'rgba(90,84,70,.45)', 'stroke-width': .6 }, o)) +
+      line(x - w / 2 + 3, y - 1.5, x + w / 2 - 3, y - 1.5, { stroke: 'rgba(70,64,50,.35)', 'stroke-width': .8 }) +
+      line(x - w / 2 + 3, y + 1.6, x + w / 2 - 8, y + 1.6, { stroke: 'rgba(70,64,50,.22)', 'stroke-width': .7 })
+  }
+
+  /* ============================================================ 灌装 / 封口 */
+  function filler(o) {
+    const w = 2.6, d = 2.4, h = 2.7
+    const acc = o.accent || C.teal
+    let s = ''
+    // 机身：下部箱体 + 玻璃护罩
+    s += box(-1.0 * P, -0.9 * P, 2.0 * P, 1.8 * P, 0.95, { r: 3 })
+    s += rect(-0.94 * P, -0.84 * P, 1.88 * P, 1.68 * P, { fill: 'rgba(120,110,90,.10)' })
+    s += guard(-1.05 * P, -0.95 * P, 2.1 * P, 1.9 * P)
+    // 回转灌装缸：外环 + 24 个灌装头 + 中心料缸
+    const cx = 0, cy = -0.05 * P, R = 0.62 * P
+    s += g({ class: 'ay-rot', 'data-rpm': -2.2, 'data-cx': cx, 'data-cy': cy }, (() => {
+      let r = circ(cx, cy, R, { fill: '#c9d0d4', stroke: 'rgba(60,66,70,.45)', 'stroke-width': 1.2 })
+      r += circ(cx, cy, R - 3, { fill: '#b9c1c6' })
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2
+        const nx = cx + Math.cos(a) * (R - 10), ny = cy + Math.sin(a) * (R - 10)
+        r += circ(nx, ny, 3.1, { fill: '#eef2f4', stroke: 'rgba(70,76,80,.5)', 'stroke-width': .8 })
+        r += circ(nx, ny, 1.2, { fill: '#7d858b' })
+        r += line(cx + Math.cos(a) * 12, cy + Math.sin(a) * 12, nx, ny, { stroke: 'rgba(90,100,105,.45)', 'stroke-width': 1 })
+      }
+      r += circ(cx, cy, 0.26 * P, { fill: 'url(#gBowl)', stroke: 'rgba(70,78,84,.5)', 'stroke-width': 1.2 })
+      r += circ(cx, cy, 0.16 * P, { fill: '#dde3e6' })
+      r += circ(cx, cy, 5, { fill: '#8d959b' })
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.4
+        r += line(cx + Math.cos(a) * 6, cy + Math.sin(a) * 6, cx + Math.cos(a) * (R - 14), cy + Math.sin(a) * (R - 14), { stroke: 'rgba(90,100,105,.35)', 'stroke-width': 2 })
+      }
+      return r
+    })())
+    // 星轮（进瓶/出瓶拨轮）
+    for (const [sx, sy] of [[-1.02 * P, 0.1 * P], [1.02 * P, 0.1 * P]]) {
+      s += circ(sx, sy, 0.3 * P, { fill: 'rgba(205,212,216,.55)', stroke: 'rgba(70,78,84,.4)', 'stroke-width': .9 })
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2
+        s += circ(sx + Math.cos(a) * 0.25 * P, sy + Math.sin(a) * 0.25 * P, 2.6, { fill: 'rgba(255,255,255,.55)', stroke: 'rgba(80,88,92,.3)', 'stroke-width': .5 })
+      }
+    }
+    // 供盖溜槽（北侧）
+    s += rr(-0.18 * P, -1.34 * P, 0.36 * P, 0.44 * P, 2, { fill: 'url(#gAlu)', stroke: 'rgba(70,78,84,.4)' })
+    s += line(-0.1 * P, -1.3 * P, -0.1 * P, -0.96 * P, { stroke: 'rgba(255,255,255,.55)', 'stroke-width': 1.4 })
+    s += circ(0, -1.4 * P, 0.12 * P, { fill: '#c8ced2', stroke: 'rgba(70,78,84,.4)' })
+    // 色带 + 铭牌 + 地脚
+    s += rect(-1.05 * P, 1.42 * P, 2.1 * P, 7, { fill: acc, opacity: .95 })
+    s += feet(-1.0 * P, -0.9 * P, 2.0 * P, 1.8 * P)
+    s += plate(0, 1.12 * P, '24 头灌装 · 封口')
+    if (o.hmi !== false) s += hmi(1.28 * P, 0.55 * P, 'e')
+    return finish({ w, d, h, kind: 'inline', svg: s, inner: [[-w / 2 * P, 0], [-0.42 * P, 0], [0, -0.05 * P], [0.42 * P, 0], [w / 2 * P, 0]] })
+  }
+
+  /* ==================================================== 隧道式（杀菌/清洗/烘干） */
+  function tunnel(o) {
+    const L = o.length || 6, w = L, d = 1.8, h = 2.0
+    const steam = o.variant === 'pasteurizer' || o.variant === 'washer'
+    const acc = o.accent || (steam ? C.blue : C.orange)
+    const body = steam ? 'url(#gCool)' : 'url(#gSteel)'
+    const side = steam ? '#b3b9b4' : '#848c92'
+    const x0 = -L / 2 * P, dw = d * P
+    let s = ''
+    // 带面贯穿
+    s += belt(x0 - 0.16 * P, -0.3 * P, L * P + 0.32 * P, 0.6 * P)
+    // 一整条机身（不是分段机器）：顶板 + 保温拼缝 + 检修盖
+    s += box(x0, -dw / 2, L * P, dw, h, { fill: body, side, r: 3 })
+    s += rect(x0 + 7, -dw / 2 + 7, L * P - 14, dw - 14, { fill: 'none', stroke: 'rgba(74,80,84,.28)', 'stroke-width': 1, rx: 2 })
+    const n = Math.max(3, Math.round(L / 2.2))
+    for (let i = 1; i < n; i++) {
+      const x = x0 + (L * P / n) * i
+      s += line(x, -dw / 2 + 3, x, dw / 2 - 3, { stroke: 'rgba(60,66,70,.42)', 'stroke-width': 1.3 })
+      s += line(x + 1.4, -dw / 2 + 6, x + 1.4, dw / 2 - 6, { stroke: 'rgba(255,255,255,.4)', 'stroke-width': .9 })
+    }
+    // 端头：进出口罩
+    for (const ex of [x0, x0 + L * P]) {
+      s += rr(ex - 4, -0.42 * P, 8, 0.84 * P, 2, { fill: '#4e5459' })
+      s += rr(ex - 2.5, -0.3 * P, 5, 0.6 * P, 1.5, { fill: '#2f3338' })
+    }
+    // 南侧：每段观察窗 + 温度表 + 铰链
+    for (let i = 0; i < n; i++) {
+      const x = x0 + (L * P / n) * (i + 0.5), sw = L * P / n
+      s += rr(x - sw * .26, dw / 2 - 9, sw * .52, 6.5, 1, { fill: steam ? '#9fd6ff' : '#ffb066', opacity: .9, class: 'ay-glow', 'data-hz': .7 })
+      s += circ(x + sw * .3, dw / 2 - 6, 4.4, { fill: '#f6f3e8', stroke: 'rgba(50,56,60,.55)', 'stroke-width': .9 })
+      s += line(x + sw * .3, dw / 2 - 6, x + sw * .3 + 2.8, dw / 2 - 9, { stroke: C.red, 'stroke-width': 1.1 })
+      s += line(x - sw * .1, dw / 2 - 1, x - sw * .1, dw / 2 + 2, { stroke: 'rgba(50,56,60,.55)', 'stroke-width': 1.6 })
+    }
+    // 顶面：排风短管 + 电缆槽
+    for (let i = 0; i < Math.max(2, Math.round(L / 3)); i++) {
+      const cx = x0 + L * P * (0.22 + i * 0.3)
+      s += cyl(cx, -dw / 2 + 0.3 * P, 0.1 * P, 0.55, { fill: 'url(#gAlu)', side: '#9aa1a6' })
+      s += circ(cx, -dw / 2 + 0.3 * P, 0.05 * P, { fill: '#4b5055' })
+    }
+    s += rect(x0 + 0.4 * P, -dw / 2 + 4, L * P - 0.8 * P, 5, { fill: 'rgba(90,96,100,.25)' })
+    // 南侧燃烧器/泵组
+    for (let i = 0; i < 2; i++) {
+      const bx = x0 + L * P * (0.26 + i * 0.46)
+      s += box(bx, dw / 2 + 3, 0.6 * P, 0.46 * P, 0.85, { fill: 'url(#gWarm)', side: '#c9b391', r: 2 })
+      s += circ(bx + 0.3 * P, dw / 2 + 3 + 0.23 * P, 0.075 * P, { fill: '#6d7378' })
+    }
+    s += rect(x0 + 2, dw / 2 - 5, L * P - 4, 4, { fill: acc, opacity: .9 })
+    s += plate(x0 + 0.6 * P, -dw / 2 + 0.45 * P, steam ? '隧道杀菌 15 PU' : '隧道烘干')
+    s += hmi(x0 - 0.12 * P, dw / 2 + 0.22 * P, 'w')
+    return finish({ w, d, h, kind: 'inline', svg: s, inner: [[x0, 0], [0, 0], [x0 + w * P, 0]] })
+  }
+
+  /* ================================================================ 装箱 / 裹包 */
+  function packer(o) {
+    const L = o.length || 4.2, w = L, d = 1.6, h = 2.0
+    const acc = o.accent || C.blue
+    const x0 = -L / 2 * P, dw = d * P
+    let s = ''
+    s += belt(x0 - 0.2 * P, -0.26 * P, L * P + 0.4 * P, 0.52 * P)
+    // 机身：成型段 + 封箱段
+    s += box(x0 + 2, -dw / 2 + 4, L * P - 8, dw - 8, 0.82, { fill: 'url(#gBody)', side: '#d3c9b4', r: 3 })
+    s += glassRegion(x0 + 0.9 * P, -dw / 2 + 2, 1.5 * P, dw - 4)
+    // 纸箱坯料仓（北侧）
+    s += box(x0 + 0.45 * P, -dw / 2 - 0.34 * P, 0.9 * P, 0.42 * P, 1.15, { fill: 'url(#gWarm)', side: '#c9b391', r: 2 })
+    for (let i = 0; i < 6; i++) s += line(x0 + 0.5 * P + 3, -dw / 2 - 0.3 * P + i * 2.6, x0 + 0.5 * P + 0.84 * P, -dw / 2 - 0.3 * P + i * 2.6, { stroke: 'rgba(120,92,54,.45)', 'stroke-width': 1 })
+    // 封箱胶带头（悬臂）
+    s += rr(x0 + L * P * .62, -8, 0.5 * P, 16, 2, { fill: '#4c5157', opacity: .9 })
+    s += circ(x0 + L * P * .62 + 0.32 * P, 0, 0.13 * P, { fill: '#e8dfc8', stroke: 'rgba(90,84,70,.4)' })
+    s += rect(x0 + L * P * .62 + 0.05 * P, -2.4, 0.28 * P, 4.8, { fill: '#e6d9b8', opacity: .95 })
+    // 安全护栏（南侧检修口）
+    s += props.railing([[x0 + 0.5 * P, dw / 2 + 6], [x0 + 2.1 * P, dw / 2 + 6]], { color: 'rgba(150,157,163,.9)' })
+    s += rect(x0 + 2, dw / 2 - 6, L * P - 4, 4, { fill: acc, opacity: .9 })
+    s += plate(x0 + L * P * .45, dw / 2 + 0.34 * P, '开箱 · 装箱 · 封箱')
+    s += hmi(x0 + 1.05 * P, -dw / 2 - 0.12 * P, 'n', '')
+    return finish({ w, d, h, kind: 'inline', svg: s, inner: [[x0, 0], [x0 + w * P / 2, 0], [x0 + w * P, 0]] })
+  }
+
+  /* 简单的玻璃罩区域（装箱段） */
+  function glassRegion(x, y, w, d) {
+    return rr(x, y, w, d, 3, { fill: 'url(#gGlass)', stroke: 'rgba(120,150,155,.55)', 'stroke-width': 1 }) +
+      line(x + w / 2, y, x + w / 2, y + d, { stroke: 'rgba(120,150,155,.45)' }) +
+      line(x, y + d / 2, x + w, y + d / 2, { stroke: 'rgba(120,150,155,.35)' }) +
+      line(x + 3, y + 1.4, x + w - 3, y + 1.4, { stroke: '#b9c0c5', 'stroke-width': 1.8 })
+  }
+
+  /* ================================================================== 检测 */
+  function vision(o) {
+    const w = 2.6, d = 1.5, h = 2.2
+    const acc = o.accent || C.green
+    let s = ''
+    s += belt(-w / 2 * P, -0.28 * P, w * P, 0.56 * P)
+    // 龙门架：南北两根立柱 + 横梁
+    s += box(-0.12 * P, -d / 2 * P, 0.24 * P, 3.2, 2.1, { fill: 'url(#gAlu)', side: '#aab1b6', r: 1 })
+    s += box(-0.12 * P, d / 2 * P - 3.2, 0.24 * P, 3.2, 2.1, { fill: 'url(#gAlu)', side: '#aab1b6', r: 1 })
+    s += box(-0.3 * P, -d / 2 * P + 2, 0.34 * P, d * P - 4, 2.15, { fill: 'url(#gCool)', side: '#b9bcb7', r: 2 })
+    // 相机 + 环形光
+    s += rr(-0.12 * P - 9, -0.16 * P, 18, 0.32 * P, 2, { fill: '#33373c' })
+    s += circ(-0.12 * P, 0, 0.085 * P, { fill: '#20242a', stroke: 'rgba(180,190,195,.6)', 'stroke-width': 1.2 })
+    s += circ(-0.12 * P, 0, 0.13 * P, { fill: 'none', stroke: acc, 'stroke-width': 2.4, class: 'ay-glow', 'data-hz': 2.2, opacity: .85 })
+    // 剔除气缸 + 废品箱（南侧）
+    s += rr(0.5 * P, 0.1 * P, 0.2 * P, 0.3 * P, 2, { fill: '#7d848a' })
+    s += box(0.9 * P, d / 2 + 2, 0.6 * P, 0.5 * P, 0.55, { fill: 'url(#gCool)', side: '#b9bcb7', r: 2 })
+    s += rect(0.92 * P + 3, d / 2 + 5, 0.54 * P, 0.44 * P, { fill: 'rgba(120,60,50,.35)' })
+    s += plate(0, d / 2 - 0.16 * P, '视觉检测 · 99.5%')
+    return finish({ w, d, h, kind: 'inline', svg: s, inner: [[-w / 2 * P, 0], [0, 0], [w / 2 * P, 0]] })
+  }
+
+  /* ============================================================== 机器人工作站 */
+  /*
+   * 装配单元的合理形态（几何预算写死在注释里，改之前先算）：
+   *   单元 4.0 × 4.0 m，围栏以内可用 ±68 px。
+   *   ├ 穿越式输送带：y ∈ [-17, 17]（1.0 m 宽），东西围栏各留通过口
+   *   ├ 北侧带：y ∈ [-68, -17]（1.5 m）
+   *   │    ├ 机器人底座 (-34, -40)，臂长 ~48 px，朝南跨过带面
+   *   │    └ 组件托盘 (-4, -62) 41×34，距底座 ≈ 50 px —— 在可达范围内
+   *   ├ 带面夹具 (-10, -13) 27×27：装配工位就在带上，工件随带通过
+   *   └ 控制柜 (35, -60) 25×16：栏内东北角
+   * 所有内部件都必须落在 [-W/2, W/2] × [-D/2, D/2] 内（partsBoxes 供 check 校验）。
+   */
+  function robot(o) {
+    const w = o.length ? o.length : 4.0
+    const d = o.depth || 4.0
+    const h = 2.4
+    const W = w * P, D = d * P
+    const W2 = W / 2, D2 = D / 2
+    const acc = o.accent || C.orange
+    const asm = o.variant === 'assembly' // 装配形态才画夹具/配料架/废品箱；卸垛码垛只留托盘+控制柜
+    const beltHalf = 0.5 * P            // 半带宽 17 px
+    const gap = beltHalf + 3            // 围栏通过口半高 20 px
+    let s = ''
+    // 1) 穿越式输送带（先画，机器/围栏压在上面）
+    s += belt(-W2 + 4, -beltHalf, W - 8, beltHalf * 2)
+    // 2) 围栏：东西两侧在带面处留通过口（三段折线，不倒扣）
+    s += rr(-W2, -D2, W, D, 4, { fill: 'rgba(120,132,138,.055)' })
+    s += props.railing([[-W2, -D2], [W2, -D2], [W2, -gap]])
+    s += props.railing([[W2, gap], [W2, D2], [-W2, D2], [-W2, gap]])
+    // 3) 安全光幕（西侧通过口）
+    s += line(-W2, -gap, -W2, gap, { stroke: C.red, 'stroke-width': 1.6, opacity: .45, 'stroke-dasharray': '3 3' })
+    // 4) 机器人：底座在北侧，臂朝南（整组旋转 180°，避免动臂 transform 被覆盖）
+    const cx = -0.25 * W, cy = -0.29 * D
+    s += cyl(cx, cy, 0.24 * P, 0.9, { fill: 'url(#gSteel)', side: '#8e959b' })
+    s += `<g transform="rotate(180 ${S.n2(cx)} ${S.n2(cy)})">`
+    s += g({ class: 'ay-rot', 'data-rpm': 1.1, 'data-cx': cx, 'data-cy': cy }, (() => {
+      let r = ''
+      r += rr(cx - 5, cy - 0.62 * P, 10, 0.62 * P, 5, { fill: acc })
+      r += rr(cx - 3, cy - 0.58 * P, 6, 0.5 * P, 3, { fill: 'rgba(255,255,255,.3)' })
+      r += circ(cx, cy - 0.62 * P, 0.11 * P, { fill: '#3c4045' })
+      r += rr(cx + 0.14 * P, cy - 0.62 * P - 4, 0.62 * P, 8, 4, { fill: acc })
+      r += circ(cx + 0.78 * P, cy - 0.62 * P, 0.075 * P, { fill: '#4a4f54' })
+      r += rr(cx + 0.82 * P, cy - 0.62 * P - 9, 0.16 * P, 18, 2, { fill: '#2f3338' })
+      r += rect(cx + 0.82 * P + 2, cy - 0.62 * P - 9, 0.16 * P - 4, 4, { fill: '#9aa1a7' })
+      r += rect(cx + 0.82 * P + 2, cy - 0.62 * P + 5, 0.16 * P - 4, 4, { fill: '#9aa1a7' })
+      return r
+    })())
+    s += `</g>`
+    // 5) 组件托盘（栏内北侧，机器人可达）
+    const pal = { x: -0.06 * W, y: -0.92 * D2, w: 1.2 * P, h: 1.0 * P }
+    if (o.pallet !== false) s += props.pallet(pal.x, pal.y)
+    // 6) 带面夹具 + 工件（仅装配形态：装配发生在带上）
+    const fix = { x: -0.15 * W, y: -0.1 * D, w: 0.8 * P, h: 0.8 * P }
+    if (asm) {
+      s += box(fix.x, fix.y, fix.w, fix.h, 0.3, { fill: 'url(#gAlu)', side: '#aab1b6', r: 2 })
+      s += rect(fix.x + 4, fix.y + 4, fix.w - 8, fix.h - 8, { fill: 'rgba(60,66,70,.18)' })
+      s += rr(fix.x + 7, fix.y + 7, fix.w - 14, fix.h - 14, 2, { fill: '#c9a86a', stroke: 'rgba(70,52,24,.5)', 'stroke-width': .9 })
+    }
+    // 7) 控制柜（栏内东北角）
+    const cab = { x: 0.52 * W2, y: -D2 + 6, w: 0.72 * P, h: 0.46 * P }
+    s += box(cab.x, cab.y, cab.w, cab.h, 1.6, { fill: 'url(#gCool)', side: '#b9bcb7', r: 2 })
+    s += rect(cab.x + 5, cab.y + 5, 9, 5, { fill: '#7fd8cf', class: 'ay-glow', 'data-hz': 1.1 })
+    // 8) 南侧：配料架 + 不合格品箱（仅装配形态）
+    const shelf = { x: -W2 + 8, y: D2 - 34, w: 62, h: 22 }
+    const bin = { x: W2 - 30, y: D2 - 32, w: 22, h: 18 }
+    if (asm) {
+      s += box(shelf.x, shelf.y, shelf.w, shelf.h, 1.1, { fill: 'url(#gCool)', side: '#b9bcb7', r: 1.5 })
+      for (let i = 0; i < 3; i++) s += rr(shelf.x + 4 + i * 19, shelf.y + 4, 16, 14, 1, { fill: i % 2 ? '#8a6f4a' : '#3e6ea6' })
+      s += box(bin.x, bin.y, bin.w, bin.h, 0.5, { fill: 'url(#gWarm)', side: '#c9b391', r: 1.5 })
+      s += rect(bin.x + 3, bin.y + 3, bin.w - 6, bin.h - 6, { fill: 'rgba(160,60,50,.35)' })
+    }
+    const base = { x: cx - 0.26 * P, y: cy - 0.26 * P, w: 0.52 * P, h: 0.52 * P }
+    return finish({
+      w, d, h, kind: 'side', svg: s,
+      inner: [[-W2, 0], [cx + 0.55 * P, -0.1 * P], [W2, 0]],
+      partsBoxes: [
+        { name: '机器人底座', ...base },
+        { name: '组件托盘', ...pal },
+        { name: '控制柜', ...cab },
+      ].concat(asm ? [
+        { name: '带面夹具', ...fix },
+        { name: '配料架', ...shelf },
+        { name: '不合格品箱', ...bin },
+      ] : []),
+    })
+  }
+
+  /* ============================================================== 机加工中心 */
+  function cnc(o) {
+    const w = 2.6, d = 2.2, h = 2.4
+    const acc = o.accent || C.orange
+    let s = ''
+    s += box(-w / 2 * P, -d / 2 * P, w * P, d * P, 0.35, { fill: 'url(#gSteel)', side: '#8e959b', r: 2 })
+    s += box(-w / 2 * P + 4, -d / 2 * P + 4, w * P - 8, d * P - 8, 1.9, { r: 3 })
+    // 顶面：电柜 + 排屑机 + 电缆槽
+    s += rr(-0.95 * P, -0.85 * P, 0.55 * P, 0.7 * P, 2, { fill: 'url(#gCool)', side: '#b9bcb7' })
+    s += rr(-0.95 * P + 4, -0.85 * P + 4, 0.55 * P - 8, 0.7 * P - 8, 1, { fill: 'none', stroke: 'rgba(70,76,80,.25)' })
+    s += rect(0.15 * P, -1.0 * P, 0.85 * P, 0.28 * P, { fill: 'url(#pHatch)', opacity: .8 })
+    s += path(`M${-0.85 * P} ${0.35 * P} q ${0.5 * P} ${-0.35 * P} ${1.0 * P} 0`, { fill: 'none', stroke: '#4a4e53', 'stroke-width': 5, 'stroke-linecap': 'round' })
+    s += path(`M${-0.85 * P} ${0.35 * P} q ${0.5 * P} ${-0.35 * P} ${1.0 * P} 0`, { fill: 'none', stroke: '#8d949a', 'stroke-width': 2, 'stroke-linecap': 'round' })
+    // 南侧：观察窗 + 把手
+    s += rr(-0.72 * P, d / 2 * P - 8, 1.1 * P, 7, 1.5, { fill: '#cfe3ea', opacity: .95, stroke: 'rgba(80,96,102,.45)', 'stroke-width': .9 })
+    s += rr(-0.72 * P, d / 2 * P - 8, 1.1 * P, 7, 1.5, { fill: 'url(#gGlass)', opacity: .5 })
+    s += rect(-0.6 * P, d / 2 * P - 5, 0.8 * P, 2, { fill: 'rgba(255,255,255,.55)' })
+    s += rr(0.55 * P, d / 2 * P - 10, 0.3 * P, 6, 1, { fill: '#4c5157' })
+    // 控制面板悬臂
+    s += hmi(0.95 * P, 0.35 * P, 'e')
+    // 排屑车 + 冷却液箱
+    s += box(0.75 * P, d / 2 + 4, 0.55 * P, 0.4 * P, 0.5, { fill: 'url(#gCool)', side: '#b9bcb7', r: 2 })
+    s += box(-0.95 * P, d / 2 + 4, 0.45 * P, 0.35 * P, 0.6, { fill: 'url(#gAlu)', side: '#aab1b6', r: 2 })
+    s += feet(-w / 2 * P, -d / 2 * P, w * P, d * P)
+    s += rect(-w / 2 * P + 4, -d / 2 * P + 4, 4, d * P - 8, { fill: acc, opacity: .9 })
+    // 圆盘刀库（俯视：12 把刀的转盘，换刀时转）—— 也是孪生视图里的回转件
+    s += `<g class="ay-rot" data-rpm="1.2" data-cx="${-0.62 * P}" data-cy="${-0.5 * P}">`
+    s += circ(-0.62 * P, -0.5 * P, 0.52 * P, { fill: '#9aa1a7', stroke: 'rgba(50,56,60,.55)', 'stroke-width': 1.1 })
+    s += circ(-0.62 * P, -0.5 * P, 0.44 * P, { fill: '#b9c0c5' })
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2
+      s += circ(-0.62 * P + Math.cos(a) * 0.34 * P, -0.5 * P + Math.sin(a) * 0.34 * P, 3.4, { fill: '#e6eaec', stroke: 'rgba(60,66,70,.5)', 'stroke-width': .8 })
+      s += circ(-0.62 * P + Math.cos(a) * 0.34 * P, -0.5 * P + Math.sin(a) * 0.34 * P, 1.3, { fill: '#6f757a' })
+    }
+    s += circ(-0.62 * P, -0.5 * P, 5, { fill: '#5f666b' })
+    s += `</g>`
+    s += plate(0, d / 2 * P - 15, '立式加工中心')
+    return finish({ w, d, h, kind: 'side', svg: s, inner: [[-w / 2 * P, 0], [0, 0], [w / 2 * P, 0]] })
+  }
+
+  /* ================================================================== 储罐 */
+  function tank(o) {
+    const R = (o.radius || 1.1) * P, w = (2 * (o.radius || 1.1) + 1.0), d = w, h = o.height || 3.2
+    const acc = o.accent || C.teal
+    const cx = 0, cy = 0
+    let s = ''
+    // 支腿
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4
+      s += circ(cx + Math.cos(a) * R * 0.82, cy + Math.sin(a) * R * 0.82, 5, { fill: '#5f656a' })
+    }
+    s += cyl(cx, cy, R, h, { fill: 'url(#gSteel)', side: '#8b9399' })
+    // 保温拼缝 + 顶面环缝
+    for (const k of [0.97, 0.8, 0.55]) s += circ(cx, cy, R * k, { fill: 'none', stroke: 'rgba(70,78,84,.22)', 'stroke-width': 1 })
+    s += circ(cx, cy, R, { fill: 'none', stroke: 'rgba(60,68,74,.4)', 'stroke-width': 1.6 })
+    // 顶部：搅拌电机 + 减速机 + 人孔 + 接管法兰
+    s += rr(cx - 0.16 * P, cy - 0.16 * P, 0.32 * P, 0.32 * P, 3, { fill: '#3d4348' })
+    s += circ(cx, cy, 0.085 * P, { fill: '#8f979d' })
+    s += circ(cx, cy, 7, { fill: '#5b6166' })
+    s += circ(cx + 0.52 * P, cy + 0.34 * P, 0.3 * P, { fill: 'url(#gBowl)', stroke: 'rgba(60,68,74,.45)', 'stroke-width': 1.2 })
+    s += circ(cx + 0.52 * P, cy + 0.34 * P, 0.26 * P, { fill: 'none', stroke: 'rgba(255,255,255,.4)', 'stroke-width': .9 })
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + 0.2
+      const nx = cx + Math.cos(a) * R * 0.62, ny = cy + Math.sin(a) * R * 0.62
+      s += circ(nx, ny, 5.5, { fill: '#c2c8cc', stroke: 'rgba(60,68,74,.45)', 'stroke-width': .8 })
+      s += circ(nx, ny, 2.2, { fill: '#6d7378' })
+    }
+    // 爬梯（东侧）
+    s += rect(cx + R - 3, cy - 0.32 * P, 0.14 * P, 0.64 * P, { fill: 'rgba(210,216,219,.85)', stroke: 'rgba(60,68,74,.4)', 'stroke-width': .9 })
+    for (let i = 0; i < 7; i++) s += line(cx + R - 2, cy - 0.32 * P + 3 + i * 3.4, cx + R - 3 + 0.14 * P, cy - 0.32 * P + 3 + i * 3.4, { stroke: 'rgba(60,68,74,.5)', 'stroke-width': 1.1 })
+    // 进出料管 + 阀门手轮
+    s += line(cx - R, cy + 0.1 * P, cx - R - 0.55 * P, cy + 0.1 * P, { stroke: '#9aa1a7', 'stroke-width': 5, 'stroke-linecap': 'round' })
+    s += line(cx - R, cy + 0.1 * P, cx - R - 0.55 * P, cy + 0.1 * P, { stroke: '#d6dbde', 'stroke-width': 2.2, 'stroke-linecap': 'round' })
+    s += circ(cx - R - 0.28 * P, cy + 0.1 * P, 0.09 * P, { fill: 'none', stroke: acc, 'stroke-width': 2.5 })
+    s += line(cx - R - 0.28 * P, cy - 0.15 * P, cx - R - 0.28 * P, cy + 0.35 * P, { stroke: acc, 'stroke-width': 1.6 })
+    s += plate(cx, cy + R + 0.34 * P, '保温储罐')
+    return finish({ w, d, h, kind: 'side', svg: s, inner: [[-w / 2 * P, 0], [0, 0], [w / 2 * P, 0]] })
+  }
+
+  /* ================================================================== 混合 */
+  function mixer(o) {
+    const w = 2.8, d = 2.4, h = 2.4
+    const acc = o.accent || C.yellow
+    let s = ''
+    s += box(-w / 2 * P + 4, -d / 2 * P + 4, 1.15 * P, 1.5 * P, 1.0, { fill: 'url(#gBody)', side: '#d3c9b4', r: 3 })
+    s += box(-w / 2 * P + 4, -d / 2 * P + 4, 1.15 * P, 0.7 * P, 1.6, { fill: 'url(#gCool)', side: '#b9bcb7', r: 2 })
+    // 搅拌锅
+    const cx = 0.42 * P, cy = 0.3 * P
+    s += cyl(cx, cy, 0.62 * P, 0.7, { fill: 'url(#gBowl)', side: '#9aa1a7' })
+    s += g({ class: 'ay-rot', 'data-rpm': 1.6, 'data-cx': cx, 'data-cy': cy }, (() => {
+      let r = circ(cx, cy, 0.5 * P, { fill: 'rgba(234,217,180,.75)' })
+      r += circ(cx, cy, 0.5 * P, { fill: 'none', stroke: 'rgba(255,255,255,.45)', 'stroke-width': 1.2 })
+      // 螺旋搅拌桨
+      r += path(`M${cx - 0.36 * P} ${cy} q ${0.18 * P} ${-0.26 * P} ${0.36 * P} 0 q ${0.18 * P} ${0.26 * P} ${0.36 * P} 0`, { fill: 'none', stroke: '#b9c1c6', 'stroke-width': 3.4, 'stroke-linecap': 'round' })
+      r += line(cx, cy, cx + 0.34 * P, cy + 0.3 * P, { stroke: 'rgba(120,100,70,.35)', 'stroke-width': 2 })
+      return r
+    })())
+    s += circ(cx, cy, 5, { fill: '#3d4348' })
+    // 投料口 / 除尘罩
+    s += rr(cx - 0.2 * P, cy - 0.78 * P, 0.4 * P, 0.24 * P, 2, { fill: 'url(#gAlu)', side: '#aab1b6' })
+    // 围栏 / 料袋堆
+    s += props.railing([[w / 2 * P - 4, -d / 2 * P + 0.3 * P], [w / 2 * P - 4, d / 2 * P - 0.3 * P]], { color: 'rgba(150,157,163,.85)' })
+    s += props.bins(-w / 2 * P + 4, d / 2 * P - 0.9 * P, 2, 1, '#8a6f4a')
+    s += plate(0, d / 2 * P - 0.16 * P, '螺旋混合机')
+    s += hmi(0.95 * P, -0.75 * P, 'n', '')
+    return finish({ w, d, h, kind: 'side', svg: s, inner: [[-w / 2 * P, 0], [cx, cy], [w / 2 * P, 0]] })
+  }
+
+  /* ============================================================== 批次炉 / 烘箱 */
+  function oven(o) {
+    const n = Math.max(1, o.batch || 1)
+    const W = Math.max(2.8, Math.ceil(Math.sqrt(n * 1.6)) * 0.42 + 1.2) * P
+    const D = 2.4 * P, w = W / P, d = 2.4, h = 2.8
+    const acc = o.accent || C.orange
+    const x0 = -W / 2, y0 = -D / 2
+    let s = ''
+    s += box(x0, y0, W, D, h, { fill: 'url(#gCool)', side: '#bcc1bd', r: 3 })
+    // 南侧双开门（铰链 + 门锁 + 观察窗）
+    s += rect(x0 + 6, D - 14, W - 12, 10, { fill: 'rgba(255,214,170,.55)', stroke: 'rgba(90,80,66,.35)', 'stroke-width': .9 })
+    s += line(0, D - 14, 0, D - 4, { stroke: 'rgba(60,58,52,.5)', 'stroke-width': 1.6 })
+    s += circ(x0 + 14, D - 9, 2.6, { fill: '#4c5157' })
+    s += circ(W / 2 - 14, D - 9, 2.6, { fill: '#4c5157' })
+    s += rect(x0 + 0.55 * P, D - 12, 0.5 * P, 6, { fill: '#ffd9a0', class: 'ay-glow', 'data-hz': .5, opacity: .95 })
+    // 顶部：排风 + 检修口 + 保温拼缝
+    s += rect(x0 + 8, y0 + 8, W - 16, D - 16, { fill: 'none', stroke: 'rgba(80,86,90,.2)', rx: 2 })
+    s += cyl(x0 + W * 0.78, y0 + 0.34 * P, 0.13 * P, 1.1, { fill: 'url(#gAlu)', side: '#9aa1a6' })
+    s += circ(x0 + W * 0.78, y0 + 0.34 * P, 0.055 * P, { fill: '#43484d' })
+    s += rr(x0 + 0.4 * P, y0 + 0.4 * P, 0.7 * P, 0.55 * P, 2, { fill: 'url(#gSteel)', side: '#8e959b' })
+    // 燃烧器 + 控制柜（南侧外挂）
+    s += box(x0 + W - 0.7 * P, D + 4, 0.6 * P, 0.45 * P, 0.9, { fill: 'url(#gWarm)', side: '#c9b391', r: 2 })
+    s += box(x0 + 0.2 * P, D + 4, 0.9 * P, 0.4 * P, 1.7, { fill: 'url(#gCool)', side: '#b9bcb7', r: 2 })
+    s += rect(x0 + 0.2 * P + 5, D + 8, 9, 5, { fill: '#7fd8cf', class: 'ay-glow', 'data-hz': 1.1 })
+    // 批次小车轨道（北侧）
+    s += rollerBed(x0 + 0.3 * P, y0 - 0.42 * P, W - 0.6 * P, 0.36 * P)
+    s += rect(x0, y0 + D - 5, W, 4, { fill: acc, opacity: .9 })
+    s += plate(0, D + 0.52 * P, '批次热风循环炉')
+    return finish({ w, d, h, kind: 'side', svg: s, inner: [[x0, 0], [0, 0], [W / 2, 0]] })
+  }
+
+  /* ============================================================ 化成 / 老化架 */
+  function formation(o) {
+    const n = Math.max(1, o.batch || 1)
+    const W = Math.min(10, Math.ceil(Math.sqrt(n * 2))) * 0.5 * P + 1.0 * P
+    const D = 2.2 * P, w = W / P, d = 2.2, h = 3.0
+    const acc = o.accent || C.green
+    const x0 = -W / 2
+    let s = ''
+    s += box(x0, -D / 2, W, D, h, { fill: 'url(#gCool)', side: '#b9bcb7', r: 2 })
+    // 架体：横梁 + 通道
+    for (let i = 0; i < 6; i++) s += line(x0 + 8 + i * ((W - 16) / 5), -D / 2 + 10, x0 + 8 + i * ((W - 16) / 5), D / 2 - 10, { stroke: 'rgba(80,86,90,.25)', 'stroke-width': 1.4 })
+    // LED 通道指示灯（成排小点，随状态闪）
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 14; i++) {
+      s += rect(x0 + 12 + i * ((W - 24) / 13), -D / 2 + 22 + r * 18, 4.4, 2.4, { fill: '#3f7d55', class: 'ay-glow', 'data-hz': 2.6 + r * .3, opacity: .9 })
+    }
+    // 母排槽 / 排风罩
+    s += rect(x0 + 6, D / 2 - 12, W - 12, 6, { fill: 'url(#pHatchFine)', opacity: .8 })
+    s += box(x0 + W - 0.55 * P, -D / 2 - 0.4 * P, 0.55 * P, 0.36 * P, 1.6, { fill: 'url(#gAlu)', side: '#aab1b6', r: 2 })
+    s += rect(x0, -D / 2 + 4, W, 4, { fill: acc, opacity: .9 })
+    s += plate(0, D / 2 + 0.3 * P, '化成老化架')
+    return finish({ w, d, h, kind: 'side', svg: s, inner: [[x0, 0], [0, 0], [W / 2, 0]] })
+  }
+
+  /* ================================================================== 装配台 */
+  function bench(o) {
+    const w = 2.8, d = 1.5, h = 1.2
+    const acc = o.accent || C.teal
+    let s = ''
+    s += props.workbench(-1.15 * P, -0.35 * P, 2.3, 0.7)
+    // ESD 台垫 + 料盒 + 工具平衡器
+    s += rect(-1.05 * P, -0.28 * P, 2.1 * P, 0.5 * P, { fill: 'url(#gMat)', opacity: .95 })
+    s += props.bins(-1.0 * P, -0.3 * P, 3, 1, '#3e6ea6')
+    s += circ(0.75 * P, 0.0, 0.09 * P, { fill: '#4c5157' })
+    s += line(0.75 * P, 0.0, 0.55 * P, 0.16 * P, { stroke: '#7d848a', 'stroke-width': 1.4 })
+    s += rr(-0.25 * P, -0.24 * P, 0.5 * P, 0.36 * P, 2, { fill: 'rgba(255,255,255,.5)', stroke: 'rgba(80,90,88,.35)' })
+    s += props.person(-0.05 * P, 0.62 * P, { suit: '#3d5470', hat: '#e6b442' })
+    s += rect(-1.15 * P, 0.36 * P, 2.3 * P, 4, { fill: acc, opacity: .9 })
+    s += plate(0, -0.52 * P, '装配工位')
+    return finish({ w, d, h, kind: 'side', svg: s, inner: [[-w / 2 * P, 0], [0, 0], [w / 2 * P, 0]] })
+  }
+
+  /* ================================================================== 测试台 */
+  function tester(o) {
+    const w = 3.0, d = 1.6, h = 2.0
+    const acc = o.accent || C.blue
+    let s = ''
+    s += box(-1.4 * P, -0.6 * P, 1.2 * P, 0.9 * P, 1.9, { fill: 'url(#gCool)', side: '#b9bcb7', r: 2 })
+    for (let i = 0; i < 3; i++) s += rect(-1.32 * P, -0.52 * P + i * 0.28 * P, 0.55 * P, 0.2 * P, { fill: '#8fd8d0', class: 'ay-glow', 'data-hz': 1.3 + i * .2, opacity: .95 })
+    s += box(0.1 * P, -0.55 * P, 1.0 * P, 0.75 * P, 0.85, { fill: 'url(#gBody)', side: '#d3c9b4', r: 2 })
+    s += rr(0.2 * P, -0.42 * P, 0.8 * P, 0.5 * P, 2, { fill: '#c8ced2', stroke: 'rgba(70,78,84,.4)' })
+    s += circ(0.6 * P, -0.17 * P, 0.1 * P, { fill: '#eef2f4', stroke: 'rgba(70,78,84,.45)' })
+    s += props.person(-0.1 * P, 0.5 * P, { suit: '#3d5470', hat: '#d8d2c4' })
+    s += rect(-1.4 * P, 0.36 * P, 2.6 * P, 4, { fill: acc, opacity: .9 })
+    s += plate(0, -0.78 * P, '功能测试')
+    return finish({ w, d, h, kind: 'side', svg: s, inner: [[-w / 2 * P, 0], [0, 0], [w / 2 * P, 0]] })
+  }
+
+  /* =============================================================== 通用封闭工位 */
+  function cell(o) {
+    const w = o.length || 3.0, d = 2.4, h = 2.4
+    const acc = o.accent || C.teal
+    const W = w * P, D = d * P
+    let s = ''
+    s += box(-W / 2, -D / 2, W, D, h, { fill: 'url(#gCool)', side: '#bcc1bd', r: 3 })
+    s += rr(-W / 2 + 8, -D / 2 + 8, W - 16, D - 16, 3, { fill: 'url(#gGlass)', stroke: 'rgba(120,150,155,.5)', 'stroke-width': 1 })
+    s += rect(-W / 2 + 12, -D / 2 + 12, W - 24, 10, { fill: o.glow || '#ffd9a0', class: 'ay-glow', 'data-hz': .8, opacity: .8 })
+    for (let i = 1; i < 3; i++) s += line(-W / 2 + (W / 3) * i, -D / 2 + 6, -W / 2 + (W / 3) * i, D / 2 - 6, { stroke: 'rgba(90,100,105,.35)', 'stroke-width': .9 })
+    s += box(W / 2 - 0.5 * P, -0.3 * P, 0.4 * P, 0.5 * P, 1.8, { fill: 'url(#gCool)', side: '#b9bcb7', r: 2 })
+    s += rect(-W / 2, D / 2 - 5, W, 4, { fill: acc, opacity: .9 })
+    s += plate(0, D / 2 + 0.3 * P, o.name || '工艺单元')
+    return finish({ w, d, h, kind: 'inline', svg: s, inner: [[-W / 2, 0], [0, 0], [W / 2, 0]] })
+  }
+
+  function finish(m) {
+    return m
+  }
+
+
+  /* ==================================================== 物流与公用（平面图）
+   * 立体仓库 / AGV / 冷却泵组：离散装配线与仓储线常用的三类资产。
+   * 同样遵守"真实占地 + 高度块 + 零件级细节"的画法。
+   */
+  const plateBar = (x, y, w) => rr(x - w / 2, y - 4, w, 8, 1, { fill: 'rgba(250,248,240,.9)', stroke: 'rgba(90,84,70,.45)', 'stroke-width': .6 }) +
+    line(x - w / 2 + 3, y - 1, x + w / 2 - 3, y - 1, { stroke: 'rgba(70,64,50,.3)', 'stroke-width': .8 })
+
+  /* ============================================================ 立体仓库 */
+  function asrs(o) {
+    const W = 7.2 * P, D = 5.2 * P, H = 5.2
+    const acc = o.accent || C.teal
+    const x0 = -W / 2, y0 = -D / 2
+    let s = ''
+    // 两排货架（各 1.3 m 深），中间 1.6 m 巷道
+    for (const side of [-1, 1]) {
+      const rz = side < 0 ? y0 + 2 : D / 2 - 3.3
+      s += box(x0 + 10, rz, W - 20, 1.3 * P, H, { fill: 'url(#gCool)', side: '#b9bcb7', r: 1.5 })
+      // 货位：8 列 × 4 层，顶面看到托盘
+      for (let c = 0; c < 8; c++) {
+        const bx = x0 + 16 + c * ((W - 32) / 8)
+        for (let l = 0; l < 4; l++) {
+          const on = (c * 3 + l * 5) % 7 !== 0
+          if (!on) continue
+          s += rr(bx + 3, rz + 4 + l * 9, (W - 32) / 8 - 6, 1.3 * P - 8, 1, {
+            fill: l % 2 ? '#cbb08a' : '#d8cfba',
+            stroke: 'rgba(90,76,52,.35)', 'stroke-width': .7,
+          })
+          s += line(bx + 5, rz + 7 + l * 9, bx + (W - 32) / 8 - 5, rz + 7 + l * 9, { stroke: 'rgba(255,255,255,.5)', 'stroke-width': .9 })
+        }
+      }
+      // 立柱
+      for (let c = 0; c <= 8; c++) s += rr(x0 + 16 + c * ((W - 32) / 8) - 2, rz, 4, 1.3 * P, .5, { fill: '#7b8288' })
+    }
+    // 巷道 + 堆垛机轨道
+    s += rect(x0 + 10, -0.8 * P, W - 20, 1.6 * P, { fill: 'rgba(70,66,56,.12)' })
+    s += line(x0 + 14, 0, x0 + W - 14, 0, { stroke: '#8d949a', 'stroke-width': 3.5 })
+    s += line(x0 + 14, 0, x0 + W - 14, 0, { stroke: '#d3d8da', 'stroke-width': 1.2 })
+    // 堆垛机（会动）
+    s += `<g class="asrs-crane">`
+    s += box(-14, -0.5 * P, 0.7 * P, 1.0 * P, 2.2, { fill: 'url(#gWarm)', side: '#c9b391', r: 1.5 })
+    s += rr(-14 + 4, -0.5 * P + 3, 0.7 * P - 8, 8, 1, { fill: '#d9a13a' })
+    s += line(-14 + 0.35 * P - 10, 0, -14 + 0.35 * P - 22, 0, { stroke: '#9aa1a7', 'stroke-width': 2 })
+    s += line(-14 + 0.35 * P + 10, 0, -14 + 0.35 * P + 22, 0, { stroke: '#9aa1a7', 'stroke-width': 2 })
+    s += `</g>`
+    // 出入库输送口（东端）
+    s += box(W / 2 - 0.9 * P, -0.5 * P, 0.9 * P, 1.0 * P, 0.8, { fill: 'url(#gAlu)', side: '#aab1b6', r: 1 })
+    s += rect(x0, D / 2 - 5, W, 4, { fill: acc, opacity: .9 })
+    s += plateBar(0, D / 2 + 0.32 * P, 46)
+    return {
+      w: W / P, d: D / P, h: H, kind: 'side', svg: s,
+      entry: [W / 2, 0], exit: [W / 2, 0],
+      inner: [[W / 2 - 20, 0], [W / 2 - 60, 0], [0, 0]],
+    }
+  }
+
+  /* ============================================================ AGV */
+  function agv(o) {
+    const w = 1.9, d = 1.1, h = 1.15
+    const W = w * P, D = d * P
+    let s = ''
+    // 车体
+    s += box(-W / 2, -D / 2, W, D, 0.42, { fill: 'url(#gWarm)', side: '#c9a24a', r: 3 })
+    s += rr(-W / 2 + 5, -D / 2 + 5, W - 10, D - 10, 2, { fill: 'none', stroke: 'rgba(120,86,26,.45)', 'stroke-width': 1 })
+    // 四个轮
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      s += circ(sx * (W / 2 - 9), sy * (D / 2 - 8), 6.5, { fill: '#20242a', stroke: 'rgba(0,0,0,.6)' })
+      s += circ(sx * (W / 2 - 9), sy * (D / 2 - 8), 2.4, { fill: '#6f757a' })
+    }
+    // 载货托盘 + 料箱
+    s += rr(-0.55 * P, -0.4 * P, 1.1 * P, 0.8 * P, 1.5, { fill: '#c9a878', stroke: 'rgba(90,66,38,.5)' })
+    s += rr(-0.52 * P, -0.37 * P, 1.04 * P, 0.74 * P, 1.2, { fill: '#2f6f74', stroke: 'rgba(20,45,45,.5)' })
+    s += rr(-0.42 * P, -0.28 * P, 0.84 * P, 0.56 * P, 1, { fill: 'none', stroke: 'rgba(255,255,255,.3)', 'stroke-width': 1 })
+    // 顶灯 + 信标
+    s += circ(W / 2 - 12, -D / 2 + 9, 3.2, { fill: '#f2a93e', class: 'agv-beacon' })
+    s += rect(-W / 2 + 6, -2, 12, 4, { fill: '#9fe8ff', opacity: .85 })
+    // 方向箭头
+    s += path(`M${W / 2 - 20} 0 l10 -6 l0 12 z`, { fill: 'rgba(40,30,10,.45)' })
+    return { w, d, h, kind: 'side', svg: s, entry: [0, 0], exit: [0, 0], inner: [[0, 0], [1, 0]] }
+  }
+
+  /* ============================================================ 冷却泵组 */
+  function pump(o) {
+    const w = 2.3, d = 1.6, h = 1.2
+    const W = w * P, D = d * P
+    let s = ''
+    s += box(-W / 2, -D / 2, W, D, 0.18, { fill: 'url(#gSteel)', side: '#8b9197', r: 1.5 })
+    s += rect(-W / 2 + 4, -D / 2 + 4, W - 8, D - 8, { fill: 'rgba(60,64,68,.18)' })
+    // 泵壳 + 电机
+    s += cyl(-0.42 * P, 0, 0.34 * P, 0.62, { fill: 'url(#gSteel)', side: '#8b9197' })
+    s += circ(-0.42 * P, 0, 0.26 * P, { fill: '#b9c0c5', stroke: 'rgba(60,66,70,.5)' })
+    s += circ(-0.42 * P, 0, 0.08 * P, { fill: '#5f666b' })
+    s += rr(0.05 * P, -0.3 * P, 0.72 * P, 0.6 * P, 3, { fill: 'url(#gAlu)', side: '#9aa1a6' })
+    for (let i = 0; i < 7; i++) s += line(0.1 * P + i * 0.09 * P, -0.26 * P, 0.1 * P + i * 0.09 * P, 0.26 * P, { stroke: 'rgba(70,76,80,.35)', 'stroke-width': 1 })
+    // 管路 + 阀门
+    s += line(-0.42 * P, -0.4 * P, -0.42 * P, D / 2 - 3, { stroke: '#8d959b', 'stroke-width': 7, 'stroke-linecap': 'round' })
+    s += line(-0.42 * P, -0.4 * P, -0.42 * P, D / 2 - 3, { stroke: '#d6dbde', 'stroke-width': 3, 'stroke-linecap': 'round' })
+    s += circ(-0.42 * P, -0.4 * P, 0.08 * P, { fill: 'none', stroke: C.red, 'stroke-width': 2 })
+    s += cyl(0.62 * P, 0.42 * P, 0.12 * P, 0.3, { fill: 'url(#gAlu)', side: '#aab1b6' })
+    // 压力表
+    s += circ(-0.05 * P, D / 2 - 0.3 * P, 0.1 * P, { fill: '#f4f1e6', stroke: 'rgba(60,66,70,.45)' })
+    s += line(-0.05 * P, D / 2 - 0.3 * P, 0.0, D / 2 - 0.36 * P, { stroke: C.red, 'stroke-width': 1.4 })
+    s += plateBar(0, D / 2 + 0.28 * P, 34)
+    return { w, d, h, kind: 'side', svg: s, entry: [0, 0], exit: [0, 0], inner: [[0, 0], [1, 0]] }
+  }
+
+
+
+  /* ====================================================== SMT 产线设备（平面图）
+   * 上/下板机（弹匣）· 锡膏印刷机（钢网 + 往复刮刀）· 贴片机（两排飞达 + 龙门 + 贴装头）· 回流焊（多温区）
+   * 画法遵循同一套：真实占地、高度块、统一光源、零件级细节。
+   */
+  /* PCB 板面：阻焊绿 + 焊盘/走线示意 */
+  const pcb = (x, y, w, d) => {
+    let s = rect(x, y, w, d, { fill: '#2f6b4f', stroke: 'rgba(20,50,36,.6)', 'stroke-width': 1 })
+    for (let i = 1; i < 4; i++) s += line(x, y + (d / 4) * i, x + w, y + (d / 4) * i, { stroke: 'rgba(120,180,140,.18)', 'stroke-width': .8 })
+    for (let i = 0; i < 6; i++) s += rect(x + 3 + (i % 3) * ((w - 6) / 3), y + 3 + Math.floor(i / 3) * ((d - 6) / 2), Math.max(2, (w - 6) / 3 - 3), Math.max(2, (d - 6) / 2 - 3), { fill: 'rgba(220,200,140,.5)' })
+    return s
+  }
+  /* ==================================================== 上板机 / 下板机 */
+  function magazine(o) {
+    const w = 1.3, d = 1.9, h = 1.8
+    const acc = o.accent || C.teal
+    const unload = o.variant === 'unload'
+    let s = ''
+    s += box(-w / 2 * P, -d / 2 * P, w * P, d * P, h, { r: 2 })
+    // 弹匣：两列 × 8 层板槽
+    for (const sx of [-0.22, 0.22]) {
+      s += rr(sx * P - 0.16 * P, -0.8 * P, 0.32 * P, 1.55 * P, 1.5, { fill: '#4c545b' })
+      for (let i = 0; i < 8; i++) s += line(sx * P - 0.14 * P, -0.72 * P + i * 0.19 * P, sx * P + 0.14 * P, -0.72 * P + i * 0.19 * P, { stroke: 'rgba(200,220,210,.55)', 'stroke-width': 1.4 })
+    }
+    // 升降台（会动）
+    s += `<g class="mgz-lift"><rect x="${n2(-0.3 * P)}" y="${n2(-0.86 * P)}" width="${n2(0.6 * P)}" height="6" rx="1.5" fill="#d9a13a"/></g>`
+    // 出板轨道
+    s += rect(0.3 * P, -0.28 * P, 0.4 * P, 0.56 * P, { fill: '#5b6167' })
+    s += rect(0.34 * P, -0.2 * P, 0.32 * P, 0.4 * P, { fill: '#8d949a' })
+    s += smtPlate(0, 0.98 * P, 50)
+    s += rect(-w / 2 * P, d / 2 * P - 5, w * P, 4, { fill: acc, opacity: .9 })
+    return { w, d, h, kind: 'side', svg: s, inner: [[w / 2 * P, 0], [0.3 * P, 0], [w / 2 * P, 0]] }
+  }
+
+  /* ======================================================== 锡膏印刷机 */
+  function printer(o) {
+    const w = 2.7, d = 2.2, h = 2.2
+    const acc = o.accent || C.orange
+    let s = ''
+    s += box(-w / 2 * P, -d / 2 * P, w * P, d * P, 0.9, { r: 3 })
+    // 顶面：钢网 + 刮刀 + PCB
+    s += rect(-1.15 * P, -1.0 * P, 2.3 * P, 2.0 * P, { fill: 'rgba(120,110,90,.10)' })
+    s += rr(-0.75 * P, -0.62 * P, 1.5 * P, 1.24 * P, 2, { fill: 'url(#gAlu)', stroke: 'rgba(80,86,90,.45)', 'stroke-width': 1.2 })
+    s += rect(-0.52 * P, -0.42 * P, 1.04 * P, 0.84 * P, { fill: 'rgba(70,78,84,.12)' })
+    s += pcb(-0.5 * P, -0.4 * P, 1.0 * P, 0.8 * P)
+    // 刮刀（会扫）
+    s += `<g class="prn-squeegee"><rect x="${n2(-0.6 * P)}" y="${n2(-0.7 * P)}" width="${n2(1.2 * P)}" height="${n2(0.14 * P)}" rx="2" fill="#9aa1a7" stroke="rgba(60,66,70,.5)"/><rect x="${n2(-0.6 * P)}" y="${n2(-0.7 * P)}" width="${n2(1.2 * P)}" height="4" rx="1" fill="#d9dde0"/></g>`
+    // 锡膏筒
+    s += cyl(0.95 * P, -0.72 * P, 0.14 * P, 0.6, { fill: 'url(#gAlu)', side: '#aab1b6' })
+    s += circ(0.95 * P, -0.72 * P, 0.05 * P, { fill: '#8d949a' })
+    // 进出板轨道
+    s += rect(-w / 2 * P, -0.22 * P, 0.35 * P, 0.44 * P, { fill: '#5b6167' })
+    s += rect(w / 2 * P - 0.35 * P, -0.22 * P, 0.35 * P, 0.44 * P, { fill: '#5b6167' })
+    s += smtHmi(1.35 * P, 0.82 * P, 'e')
+    s += smtPlate(0, 1.02 * P, 56)
+    s += rect(-w / 2 * P, d / 2 * P - 5, w * P, 4, { fill: acc, opacity: .9 })
+    return { w, d, h, kind: 'inline', svg: s, inner: [[-w / 2 * P, 0], [0, 0], [w / 2 * P, 0]] }
+  }
+
+  /* ============================================================ 贴片机 */
+  function mounter(o) {
+    const fast = o.variant !== 'slow' && o.variant !== 'odd'
+    const w = fast ? 3.2 : 3.0
+    const d = 2.6, h = 2.3
+    const acc = o.accent || (fast ? C.blue : C.sea)
+    const heads = fast ? 4 : o.variant === 'odd' ? 1 : 2
+    let s = ''
+    s += box(-w / 2 * P, -d / 2 * P, w * P, d * P, h, { r: 3 })
+    // 轨道贯穿
+    s += rect(-w / 2 * P, -0.26 * P, w * P, 0.52 * P, { fill: '#4c545b' })
+    s += rect(-w / 2 * P, -0.2 * P, w * P, 0.4 * P, { fill: '#8d949a' })
+    s += pcb(-0.55 * P, -0.24 * P, 1.1 * P, 0.48 * P)
+    // 飞达（料站）两排：每排 10 个槽位，带料盘
+    const n = fast ? 10 : 8
+    for (const sy of [-1, 1]) {
+      const y0 = sy * (0.42 * P)
+      s += rect(-w / 2 * P + 10, sy > 0 ? y0 : y0 - 0.5 * P, w * P - 20, 0.5 * P, { fill: 'rgba(60,68,74,.16)' })
+      for (let i = 0; i < n; i++) {
+        const x = -w / 2 * P + 16 + i * ((w * P - 32) / n)
+        s += rr(x, sy > 0 ? y0 + 3 : y0 - 0.5 * P + 3, (w * P - 32) / n - 4, 0.44 * P, 1, { fill: '#3f464c' })
+        s += circ(x + ((w * P - 32) / n - 4) / 2, sy > 0 ? y0 + 3 + 0.22 * P : y0 - 0.5 * P + 3 + 0.22 * P, 0.09 * P, { fill: i % 3 === 0 ? '#8a6f4a' : '#566' })
+        s += rect(x + 2, sy > 0 ? y0 + 6 : y0 - 0.5 * P + 6, 3, 0.32 * P, { fill: 'rgba(200,220,210,.35)' })
+      }
+    }
+    // 龙门 + 贴装头（会动）
+    s += rect(-w / 2 * P + 8, -0.55 * P, w * P - 16, 0.16 * P, { fill: '#7d848a' })
+    let hd = ''
+    for (let i = 0; i < heads; i++) {
+      const x = -0.4 * P + i * (0.8 * P / Math.max(1, heads - 1 || 1))
+      hd += rr(x - 0.12 * P, -0.62 * P, 0.24 * P, 0.3 * P, 2, { fill: '#2f3438' })
+      hd += circ(x, -0.4 * P, 0.045 * P, { fill: '#c9ced2' })
+    }
+    s += `<g class="mnt-head">${hd}</g>`
+    // 视觉相机 + 三色灯
+    s += rr(0.95 * P, -0.66 * P, 0.3 * P, 0.24 * P, 1.5, { fill: '#33373c' })
+    s += circ(0.95 * P + 0.15 * P, -0.54 * P, 0.05 * P, { fill: '#7fd8cf', class: 'ay-glow', 'data-hz': 1.4 })
+    s += smtHmi(-w / 2 * P - 0.05 * P, 0.95 * P, 'w')
+    s += smtPlate(0, 1.08 * P, o.variant === 'odd' ? 44 : fast ? 52 : 48)
+    s += rect(-w / 2 * P, d / 2 * P - 5, w * P, 4, { fill: acc, opacity: .9 })
+    return { w, d, h, kind: 'inline', svg: s, inner: [[-w / 2 * P, 0], [0, 0], [w / 2 * P, 0]] }
+  }
+
+  /* ========================================================== 回流焊 */
+  function reflow(o) {
+    const L = o.length || 9.2, w = L, d = 1.7, h = 1.9
+    const acc = o.accent || C.orange
+    const x0 = -L / 2 * P, dw = d * P
+    const zones = o.zones || 8
+    let s = ''
+    // 贯穿轨道
+    s += rect(x0, -0.24 * P, L * P, 0.48 * P, { fill: '#4c545b' })
+    s += rect(x0, -0.18 * P, L * P, 0.36 * P, { fill: '#8d949a' })
+    // 机身：分段温区
+    s += box(x0, -dw / 2, L * P, dw, h, { fill: 'url(#gSteel)', side: '#8a9298', r: 3 })
+    for (let i = 1; i < zones; i++) {
+      const x = x0 + (L * P / zones) * i
+      s += line(x, -dw / 2 + 3, x, dw / 2 - 3, { stroke: 'rgba(60,66,70,.45)', 'stroke-width': 1.3 })
+      s += line(x + 1.4, -dw / 2 + 6, x + 1.4, dw / 2 - 6, { stroke: 'rgba(255,255,255,.35)', 'stroke-width': .9 })
+    }
+    // 温区顶盖：每区一个加热罩 + 温度贴
+    for (let i = 0; i < zones; i++) {
+      const x = x0 + (L * P / zones) * (i + 0.5)
+      const hot = i >= 2 && i <= 5
+      s += rr(x - 12, -dw / 2 + 6, 24, 0.44 * P, 2, { fill: hot ? '#d0703a' : '#b9bfc3', opacity: hot ? .9 : .8, stroke: 'rgba(60,66,70,.35)', 'stroke-width': .9 })
+      // 温区不写字（第二行是镜像的）：用三道刻度代替
+      for (let t = 0; t < 3; t++) s += line(x - 6 + t * 6, -dw / 2 + 12, x - 6 + t * 6, -dw / 2 + 24, { stroke: 'rgba(60,66,70,.45)', 'stroke-width': 1.2 })
+    }
+    // 冷却段（末端）与排风
+    s += rect(x0 + L * P * 0.86, -dw / 2 + 5, L * P * 0.12, dw - 10, { fill: 'rgba(120,180,200,.28)' })
+    for (let i = 0; i < 3; i++) s += cyl(x0 + L * P * (0.2 + i * 0.28), -dw / 2 - 0.3 * P, 0.12 * P, 0.7, { fill: 'url(#gAlu)', side: '#9aa1a6' })
+    // 控制柜 + 进/出口罩
+    s += box(-L / 2 * P - 0.55 * P, -0.5 * P, 0.5 * P, 1.0 * P, 1.7, { fill: 'url(#gCool)', side: '#b9bcb7' })
+    s += rect(-L / 2 * P - 0.55 * P + 5, -0.5 * P + 6, 16, 12, { fill: '#7fd8cf', class: 'ay-glow', 'data-hz': 1.0 })
+    for (const ex of [x0, x0 + L * P]) {
+      s += rr(ex - 4, -0.4 * P, 8, 0.8 * P, 2, { fill: '#4e5459' })
+    }
+    s += rect(x0 + 2, dw / 2 - 5, L * P - 4, 4, { fill: acc, opacity: .9 })
+    s += smtPlate(x0 + 0.7 * P, -dw / 2 + 0.42 * P, 62)
+    return { w, d, h, kind: 'inline', svg: s, inner: [[x0, 0], [0, 0], [x0 + L * P, 0]] }
+  }
+
+  /* 小工具：金属铭牌（不写字） */
+  function smtPlate(x, y, w) {
+    return rr(x - w / 2, y - 4, w, 8, 1, { fill: 'rgba(250,248,240,.9)', stroke: 'rgba(90,84,70,.45)', 'stroke-width': .6 }) +
+      line(x - w / 2 + 3, y - 1, x + w / 2 - 3, y - 1, { stroke: 'rgba(70,64,50,.3)', 'stroke-width': .8 })
+  }
+  function smtHmi(x, y, side) {
+    const dx = side === 'e' ? 1 : -1
+    const ax = x + dx * 12
+    let s = line(x, y, ax, y, { stroke: '#5c6167', 'stroke-width': 3, 'stroke-linecap': 'round' })
+    s += circ(ax, y, 3.2, { fill: '#3c4045' })
+    s += rr(ax - 8, y - 6, 16, 12, 2, { fill: '#3a3e43', stroke: 'rgba(20,24,28,.6)', 'stroke-width': .8 })
+    s += rect(ax - 6, y - 4, 12, 8, { fill: '#7fd8cf', opacity: .9 })
+    return s
+  }
+
+
+  AY.mach = { filler, tunnel, packer, vision, robot, cnc, tank, mixer, oven, formation, bench, tester, cell, asrs, agv, pump, magazine, printer, mounter, reflow }
+  AY.machAlias = {
+    depal: 'robot', palletizer: 'robot', seamer: 'filler', capper: 'filler', washer: 'tunnel',
+    pasteurizer: 'tunnel', dryer: 'tunnel', cooler: 'tunnel', lathe: 'cnc', machine: 'cnc',
+    assembly: 'bench', inspect: 'vision', pack: 'packer', pallet: 'robot', reactor: 'tank',
+    fermenter: 'tank', aging: 'formation', burnin: 'formation', proofer: 'oven',
+    warehouse: 'asrs', asrs: 'asrs', stacker: 'asrs', coolant: 'pump', chiller: 'pump',
+    loader: 'magazine', unloader: 'magazine', magazine: 'magazine',
+    spi: 'vision', aoi: 'vision', smt: 'mounter', smto: 'reflow',
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : window)
+</script>
+<script>/*
+ * ay-factory-skill · 布局与动画 (plant.js)
+ *
+ * 三件事：
+ *   1. 把产线摆到地坪上：按工序深度分列、按支线分道，支线走上方，汇合点从北侧并入。
+ *   2. 把离散事件仿真的"状态"翻译成画面：产品沿带面走、缓存分两道积压、机器按
+ *      busy/blocked/down 亮三色灯，最忙的那一站自己亮红框（不是写死的）。
+ *   3. 交互：暂停 / 倍速 / 点工位改机器数·节拍·缓存，并给出 3 天预测。
+ *
+ * 画面纪律（见 references/look.md）：
+ *   · 一页一个投影：俯视正交，高度块统一朝东南。
+ *   · 颜色只表达状态：产品亮色、缓存半透明、瓶颈红框，其余中性。
+ *   · 文字只有三层：工位名、读数、铭牌；不铺技术标签。
+ */
+;(function (root) {
+  'use strict'
+  const AY = root.AY
+  const FS = root.FactorySkill
+  const { S, C, props, floor } = AY
+  const { el, rect, rr, circ, line, path, txt, g, esc, n2 } = S
+  const P = AY.P
+
+  const LANE_GAP = 1.15 // 同列同道的机器间距（米）
+  const COL_GAP = 3.0 // 列间距（米），要能放下输送线 + 缓存
+  const AISLE = 2.2 // 车道间距（米）
+
+  /* ============================================================ 布局 */
+  function machineFor(def) {
+    const name = def.machine || 'cell'
+    const key = AY.mach[name] ? name : AY.machAlias[name] || 'cell'
+    return (AY.mach[key] || AY.mach.cell)(def)
+  }
+
+  function computeLayout(plan) {
+    const sts = plan.stations
+    const maxDepth = Math.max(...sts.map((s) => s.depth))
+
+    /* 主干：从汇点往回挑最深的支路，其余算支线 */
+    const main = new Set()
+    let cur = plan.byId[plan.sink]
+    while (cur) {
+      main.add(cur.id)
+      const ps = cur.after.map((id) => plan.byId[id])
+      cur = ps.length ? ps.reduce((a, b) => (a.depth >= b.depth ? a : b)) : null
+    }
+
+    /* 机器尺寸（先造一遍拿真实占地）
+       perMachine > 1 的是连续式设备（隧道炉、螺旋、化成架）：
+       servers 是"位"，物理机器 = servers / perMachine，不能画成一排机器。 */
+    const info = {}
+    for (const s of sts) {
+      const m = machineFor(s)
+      const n = Math.max(1, s.servers || 1)
+      const pm = Math.max(1, s.perMachine || 1)
+      const count = pm > 1 ? Math.max(1, Math.round(n / pm)) : n
+      const drawn = Math.min(count, 4)
+      info[s.id] = {
+        m, n, count, drawn, pm,
+        wpx: m.w * P,
+        dpx: m.d * P,
+        gap: LANE_GAP * P,
+        hpx: m.d * P * drawn + LANE_GAP * P * (drawn - 1),
+      }
+    }
+
+    /* 列宽 */
+    const colW = []
+    for (const s of sts) colW[s.depth] = Math.max(colW[s.depth] || 0, info[s.id].wpx)
+
+    /* 折行：列数 ≥ 5 折成两行 U 形，右段镜像；U 弯落在右端，走最短过渡 */
+    const nCols = maxDepth + 1
+    const rowOfDepth = new Array(nCols).fill(0)
+    let nRows = 1
+    if (nCols >= 5) {
+      nRows = 2
+      const span = (a, b) => {
+        let v = 0
+        for (let d = a; d <= b; d++) v += (colW[d] || 0) + COL_GAP * P
+        return v - COL_GAP * P
+      }
+      let best = Math.floor(nCols / 2) - 1, bestMax = Infinity
+      for (let k = 1; k < nCols - 1; k++) {
+        const m = Math.max(span(0, k), span(k + 1, maxDepth))
+        if (m < bestMax - 1e-6) { bestMax = m; best = k }
+      }
+      for (let d = 0; d < nCols; d++) rowOfDepth[d] = d <= best ? 0 : 1
+    }
+
+    /* 行内 x：上行左→右；下行从右端往里排（流程右→左），两行右端对齐 */
+    const rowW = [0, 0]
+    for (let d = 0; d < nCols; d++) rowW[rowOfDepth[d]] += (colW[d] || 0) + COL_GAP * P
+    rowW[0] -= COL_GAP * P
+    if (nRows > 1) rowW[1] -= COL_GAP * P
+    const Wmax = Math.max(rowW[0], nRows > 1 ? rowW[1] : 0)
+    const xStart = []
+    {
+      let c = Wmax - rowW[0]
+      for (let d = 0; d < nCols; d++) if (rowOfDepth[d] === 0) { xStart[d] = c; c += colW[d] + COL_GAP * P }
+      if (nRows > 1) {
+        c = Wmax
+        for (let d = 0; d < nCols; d++) if (rowOfDepth[d] === 1) { c -= colW[d]; xStart[d] = c; c -= COL_GAP * P }
+      }
+    }
+
+    /* 分道：主干 0；上行支线在上（负），下行支线在下（正） */
+    const branches = sts.filter((s) => !main.has(s.id)).sort((a, b) => a.index - b.index)
+    const laneOf = {}
+    for (const s of sts) {
+      const r = rowOfDepth[s.depth]
+      if (main.has(s.id)) laneOf[s.id] = 0
+      else laneOf[s.id] = r === 0 ? -(1 + branches.indexOf(s)) : 1 + (branches.indexOf(s) % 2)
+    }
+
+    /* 行内竖向排布 */
+    const rows = []
+    for (let r = 0; r < nRows; r++) {
+      const ids = sts.filter((s) => rowOfDepth[s.depth] === r)
+      const laneH = {}
+      for (const s of ids) laneH[laneOf[s.id]] = Math.max(laneH[laneOf[s.id]] || 0, info[s.id].hpx)
+      const keys = Object.keys(laneH).map(Number).sort((a, b) => b - a)
+      const laneY = { 0: 0 }
+      for (const l of keys) {
+        if (l === 0) continue
+        const step = l < 0 ? -1 : 1
+        const prev = l - step
+        const prevY = laneY[prev] != null ? laneY[prev] : 0
+        laneY[l] = prevY + step * ((laneH[prev] || 0) / 2 + AISLE * P + laneH[l] / 2)
+      }
+      const top = Math.min(...ids.map((s) => laneY[laneOf[s.id]] - info[s.id].hpx / 2))
+      const bot = Math.max(...ids.map((s) => laneY[laneOf[s.id]] + info[s.id].hpx / 2))
+      rows.push({ r, ids, laneY, top, bot, h: bot - top, base: 0 })
+    }
+    const base = [-(rows[0].top + rows[0].bot) / 2]
+    if (nRows > 1) {
+      const c1 = rows[0].h / 2 + AISLE * P * 1.5 + rows[1].h / 2
+      base[1] = c1 - (rows[1].top + rows[1].bot) / 2
+    }
+    rows.forEach((r, i) => (r.base = base[i]))
+
+    const out = { plan, byId: {}, W: 0, H: 0, minX: 0, minY: 0, nRows, rows }
+    for (const s of sts) {
+      const inf = info[s.id]
+      const r = rowOfDepth[s.depth]
+      const cx = xStart[s.depth] + (colW[s.depth] - inf.wpx) / 2 + inf.wpx / 2
+      const cy = rows[r].laneY[laneOf[s.id]] + base[r]
+      const mirror = r === 1
+      out.byId[s.id] = {
+        def: s, ...inf, row: r, mirror,
+        x: cx, y: cy,
+        entry: mirror ? { x: cx + inf.wpx / 2 + 8, y: cy } : { x: cx - inf.wpx / 2 - 8, y: cy },
+        exit: mirror ? { x: cx - inf.wpx / 2 - 8, y: cy } : { x: cx + inf.wpx / 2 + 8, y: cy },
+        servers: [],
+      }
+    }
+    out.maxDepth = maxDepth
+    return out
+  }
+
+  /* ==================================================== 画面元件 */
+  const ACC = [C.teal, C.blue, C.orange, C.sea, C.green, C.yellow, C.orange, C.teal]
+
+  function stationAccent(def, i) {
+    return def.accent || ACC[i % ACC.length]
+  }
+
+  /** 缓存位（两道积压线），沿最后一段输送方向回排 */
+  function bufferSlots(entry, dir, cap) {
+    const perp = { x: -dir.y, y: dir.x }
+    const slots = []
+    const step = 12, first = 22
+    for (let k = 0; k < cap; k++) {
+      const col = Math.floor(k / 2)
+      const side = k % 2 ? 1 : -1
+      slots.push({
+        x: entry.x - dir.x * (first + col * step) + perp.x * 7 * side,
+        y: entry.y - dir.y * (first + col * step) + perp.y * 7 * side,
+      })
+    }
+    return slots
+  }
+
+  /** 一条边：从上游出口到下游入口，正交走线 */
+  function edgeRoute(a, b) {
+    const pts = [{ x: a.exit.x, y: a.exit.y }]
+    if (Math.abs(a.exit.y - b.entry.y) < 1.5) {
+      pts.push({ x: b.entry.x, y: b.entry.y })
+    } else {
+      const jx = Math.max(a.exit.x + 18, b.entry.x - 0.95 * P)
+      pts.push({ x: jx, y: a.exit.y }, { x: jx, y: b.entry.y }, { x: b.entry.x, y: b.entry.y })
+    }
+    return pts
+  }
+
+  /** 工艺管路：双线 + 法兰 + 手轮，从罐类引出的支线用它 */
+  function pipeRun(pts) {
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + n2(p.x) + ' ' + n2(p.y)).join(' ')
+    let s = ''
+    s += `<g transform="translate(3,6)">${path(d, { fill: 'none', stroke: '#2b2418', 'stroke-width': 13, opacity: .15, filter: 'url(#fBlur8)' })}</g>`
+    s += path(d, { fill: 'none', stroke: '#7d848a', 'stroke-width': 13, 'stroke-linejoin': 'round', class: 'ay-pipe' })
+    s += path(d, { fill: 'none', stroke: '#cfd5d9', 'stroke-width': 8, 'stroke-linejoin': 'round' })
+    s += path(d, { fill: 'none', stroke: 'rgba(255,255,255,.55)', 'stroke-width': 2.2, 'stroke-linejoin': 'round' })
+    // 法兰 / 支架
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1]
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
+      const n = Math.max(1, Math.floor(len / 64))
+      const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI
+      for (let k = 0; k <= n; k++) {
+        const t = k / n
+        const px = a.x + (b.x - a.x) * t, py = a.y + (b.y - a.y) * t
+        s += rr(px - 3, py - 8, 6, 16, 1, { fill: '#8e959b', transform: `rotate(${n2(ang)} ${n2(px)} ${n2(py)})` })
+      }
+    }
+    return s
+  }
+
+  /** 输送线：架体 + 带面 + 花纹 + 支腿。俯视看就是一条有边板的带。 */
+  function conveyor(pts) {
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + n2(p.x) + ' ' + n2(p.y)).join(' ')
+    let s = ''
+    s += `<g transform="translate(5,8)">${path(d, { fill: 'none', stroke: '#2b2418', 'stroke-width': 28, opacity: .18, 'stroke-linejoin': 'round', filter: 'url(#fBlur8)' })}</g>`
+    // 支腿：沿路径等距落几个，带面才"架起来"而不是贴地
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1]
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
+      const n = Math.max(1, Math.floor(len / 52))
+      for (let k = 1; k < n; k++) {
+        const t = k / n
+        const px = a.x + (b.x - a.x) * t, py = a.y + (b.y - a.y) * t
+        s += rr(px - 5, py - 5, 10, 10, 1.5, { fill: '#4a4e53' })
+      }
+    }
+    s += path(d, { fill: 'none', stroke: '#3f4348', 'stroke-width': 27, 'stroke-linejoin': 'round', class: 'ay-conv' })
+    s += path(d, { fill: 'none', stroke: '#8b9196', 'stroke-width': 22, 'stroke-linejoin': 'round' })
+    s += path(d, { fill: 'none', stroke: '#b0b6ba', 'stroke-width': 16, 'stroke-linejoin': 'round' })
+    s += path(d, { fill: 'none', stroke: 'rgba(255,255,255,.45)', 'stroke-width': 15, 'stroke-dasharray': '5 11', class: 'ay-flow', 'data-speed': 34 })
+    s += path(d, { fill: 'none', stroke: 'rgba(40,44,48,.35)', 'stroke-width': 1 })
+    return s
+  }
+
+  /* ========================================================== 产品 */
+  function tokenSvg(stage) {
+    const color = stage && stage.color ? stage.color : '#cfd4d8'
+    const shape = (stage && stage.shape) || 'can'
+    let s = el('ellipse', { cx: 0.9, cy: 1.7, rx: 4.4, ry: 3.2, fill: '#2a2318', opacity: .2 })
+    if (shape === 'case' || shape === 'box') {
+      s += rr(-7.6, -5.4, 15.2, 10.8, 1.4, { fill: color, stroke: 'rgba(42,32,20,.65)', 'stroke-width': 1 })
+      s += line(-6.4, -1.2, 6.4, -1.2, { stroke: 'rgba(255,255,255,.6)', 'stroke-width': 1.8 })
+      s += line(0, -4.8, 0, 4.8, { stroke: 'rgba(70,52,28,.4)', 'stroke-width': 1 })
+    } else if (shape === 'crate' || shape === 'tray') {
+      s += rr(-7.6, -6, 15.2, 12, 1.2, { fill: color, stroke: 'rgba(42,34,22,.65)', 'stroke-width': 1 })
+      for (let i = -4; i <= 4; i += 3.5) s += line(i, -4.6, i, 4.6, { stroke: 'rgba(255,255,255,.28)', 'stroke-width': .8 })
+    } else if (shape === 'sixpack' || shape === 'pack') {
+      s += rr(-8, -5.4, 16, 10.8, 2, { fill: color, stroke: 'rgba(24,42,48,.7)', 'stroke-width': 1 })
+      for (const dx of [-4.3, 0, 4.3]) for (const dy of [-2.6, 2.6]) s += circ(dx, dy, 1.7, { fill: 'rgba(255,255,255,.65)' })
+    } else if (shape === 'bottle') {
+      s += circ(0, 0.9, 4, { fill: color, stroke: 'rgba(24,34,40,.65)', 'stroke-width': 1 })
+      s += circ(0, -2.6, 2, { fill: 'rgba(255,255,255,.45)' })
+    } else if (shape === 'puck' || shape === 'ring' || shape === 'coil') {
+      s += circ(0, 0, 5, { fill: color, stroke: 'rgba(40,44,48,.65)', 'stroke-width': 1 })
+      s += circ(0, 0, 2.2, { fill: 'rgba(255,255,255,.45)' })
+    } else {
+      s += circ(0, 0, 3.6, { fill: color, stroke: 'rgba(20,38,44,.75)', 'stroke-width': .9 })
+      s += circ(0, 0, 2.4, { fill: 'none', stroke: 'rgba(255,255,255,.5)', 'stroke-width': .8 })
+      s += circ(-1.0, -1.1, 0.9, { fill: 'rgba(255,255,255,.8)' })
+    }
+    return s
+  }
+
+  /* ==================================================== 地坪与厂房 */
+  function drawHall(out, pad) {
+    const x0 = out.minX - pad, y0 = out.minY - pad
+    const W = out.W + pad * 2, H = out.H + pad * 2
+    const wall = 0.42 * P
+    let s = ''
+    // 地坪
+    s += rect(x0, y0, W, H, { fill: C.floor })
+    s += rect(x0, y0, W, H, { fill: 'url(#pTiles)' })
+    s += rect(x0, y0, W, H, { fill: 'url(#pTilesBig)' })
+    // 日照：左上暖、右下略暗，一层就够
+    s += rect(x0, y0, W, H, { fill: 'url(#gWarmPool)' })
+    s += rect(x0, y0, W, H, { fill: 'none', stroke: 'rgba(70,64,52,.35)', 'stroke-width': 2 })
+    // 北墙 / 西墙（剖切带）
+    s += rect(x0, y0, W, wall, { fill: '#8d8474' })
+    s += rect(x0, y0, W, wall, { fill: 'url(#pHatch)', opacity: .55 })
+    s += rect(x0, y0 + wall, W, 3, { fill: 'rgba(40,34,24,.22)' })
+    s += rect(x0, y0, wall, H, { fill: '#8d8474' })
+    s += rect(x0, y0, wall, H, { fill: 'url(#pHatch)', opacity: .55 })
+    s += rect(x0 + wall, y0, 3, H, { fill: 'rgba(40,34,24,.22)' })
+    return { svg: s, x0, y0, W, H, wall }
+  }
+
+  /** 靠墙高位货架（俯视只看顶面：横梁 + 托盘） */
+  function rackRow(x, y, n, w = 2.7, d = 1.1) {
+    let s = ''
+    for (let i = 0; i < n; i++) {
+      const rx = x + i * (w * P + 6)
+      s += rr(rx + 3, y + 4, w * P, d * P, 1.5, { fill: '#2a2318', opacity: .18, filter: 'url(#fContact)' })
+      s += rr(rx, y, w * P, d * P, 1.5, { fill: '#7c8288', stroke: 'rgba(40,44,48,.4)', 'stroke-width': .8 })
+      s += rr(rx + 3, y + 3, w * P - 6, d * P - 6, 1, { fill: 'rgba(60,64,68,.35)' })
+      for (let k = 0; k < 3; k++) {
+        const px = rx + 5 + k * ((w * P - 10) / 3)
+        s += rr(px, y + 5, (w * P - 10) / 3 - 4, d * P - 10, 1, { fill: k % 2 ? '#c9a878' : '#d8cfba', opacity: .9 })
+        s += line(px + 2, y + 7, px + (w * P - 10) / 3 - 6, y + 7, { stroke: 'rgba(255,255,255,.45)', 'stroke-width': 1 })
+      }
+    }
+    return s
+  }
+
+  /* ======================================================== 工位 */
+  function stationGroup(L, idx, acc) {
+    const st = L.def
+    const top = L.y - L.hpx / 2
+    const left = L.x - L.wpx / 2
+    let s = ''
+    L.servers = []
+    // 机器（多台并排）
+    for (let i = 0; i < L.drawn; i++) {
+      const oy = (i - (L.drawn - 1) / 2) * (L.dpx + L.gap)
+      const tf = `translate(${n2(L.x)},${n2(L.y + oy)})` + (L.mirror ? ' scale(-1,1)' : '')
+      s += `<g transform="${tf}">${L.m.svg}</g>`
+      L.servers[i] = { x: L.x, y: L.y + oy }
+    }
+    if (L.count > L.drawn) {
+      s += plateTag(left + L.wpx - 26, top + 18, '×' + L.count)
+    }
+    return s
+  }
+
+  /** 避让区：工位包围盒 + 标签牌。道具落位前求交，相交即跳过 */
+  let AVOID = []
+  const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
+
+  /** 给道具打几何标记：data-prop 类型 + data-box "x,y,w,h"（供 lint 做遮挡判定） */
+  function tag(kind, x, y, w, h, svg, force, free) {
+    if (!force && AVOID.some((b) => hit({ x, y, w, h }, b))) return ''
+    const f = free ? ' data-free="1"' : ''
+    return `<g data-prop="${kind}"${f} data-box="${n2(x)},${n2(y)},${n2(w)},${n2(h)}">${svg}</g>`
+  }
+
+  function plateTag(x, y, s) {
+    const w = Math.max(20, s.length * 7 + 8)
+    return rr(x - w / 2, y - 7, w, 15, 3, { fill: 'rgba(38,42,46,.82)' }) + txt(x, y + 4, s, { class: 'ay-tagw', 'text-anchor': 'middle' })
+  }
+
+  /** 标签牌矩形：渲染与 data-box 共用，避免两处各算一遍 */
+  function labelRect(L, st) {
+    const cw = Math.max(96, Math.ceil(st.name.length * 13.5) + 40)
+    const ch = 36
+    const top = L.row === 1 ? L.y + L.hpx / 2 : L.y - L.hpx / 2
+    const cardY = L.row === 1 ? top + 34 : top - 40 - ch
+    return { x: L.x - cw / 2, y: cardY, w: cw, h: ch + 4 }
+  }
+
+  function stationLabel(L, idx, acc) {
+    const st = L.def
+    const below = L.row === 1
+    const top = below ? L.y + L.hpx / 2 : L.y - L.hpx / 2
+    const sub = `${fmtCT(st.ct)} s/${st.batch > 1 ? '批' : '件'}` +
+      (L.pm > 1 ? ` · ${L.n} 位` : L.count > 1 ? ` · ${L.count} 台` : '')
+    // 名牌：卡片比裸字清楚得多，尤其压在机器/货架边上时
+    const cw = Math.max(96, Math.ceil(st.name.length * 13.5) + 40)
+    const ch = 36
+    const cx = L.x
+    const cardY = below ? top + 34 : top - 40 - ch
+    let s = ''
+    // 引线：从卡片边落到机器边
+    if (below) {
+      s += line(cx, cardY, cx, top + 5, { stroke: 'rgba(60,52,38,.45)', 'stroke-width': 1.1 })
+      s += circ(cx, top + 4, 2, { fill: 'rgba(60,52,38,.5)' })
+    } else {
+      s += line(cx, cardY + ch, cx, top - 5, { stroke: 'rgba(60,52,38,.45)', 'stroke-width': 1.1 })
+      s += circ(cx, top - 4, 2, { fill: 'rgba(60,52,38,.5)' })
+    }
+    // 卡片
+    s += rr(cx - cw / 2 + 1, cardY + 3, cw, ch, 3, { fill: '#2b2418', opacity: .14, filter: 'url(#fContact)' })
+    s += rr(cx - cw / 2, cardY, cw, ch, 3, { fill: 'rgba(250,246,236,.97)', stroke: 'rgba(58,50,36,.38)', 'stroke-width': 1 })
+    s += rect(cx - cw / 2, cardY + 1, 3, ch - 2, { fill: acc })
+    // 序号
+    s += circ(cx - cw / 2 + 17, cardY + ch / 2, 9.5, { fill: '#2f3338' })
+    s += txt(cx - cw / 2 + 17, cardY + ch / 2 + 3.4, String(idx + 1).padStart(2, '0'), { class: 'ay-badge', 'text-anchor': 'middle' })
+    // 名称 + 节拍
+    s += txt(cx - cw / 2 + 32, cardY + 15, st.name, { class: 'ay-name' })
+    s += txt(cx - cw / 2 + 32, cardY + 28, sub, { class: 'ay-sub' })
+    // 三色灯（机器东北角）
+    const ly = below ? L.y + L.hpx / 2 - 7 : L.y - L.hpx / 2 - 7
+    const lx = L.mirror ? L.x - L.wpx / 2 + 7 : L.x + L.wpx / 2 - 7
+    s += `<g id="lamp-${st.id}" class="ay-lamp"><circle cx="${n2(lx)}" cy="${n2(ly)}" r="4.4" fill="#9aa1a7" stroke="rgba(30,34,38,.55)" stroke-width="1"/></g>`
+    return s
+  }
+
+  function fmtCT(v) {
+    if (v >= 600) return (v / 60).toFixed(0) + ' min'
+    return v >= 10 ? v.toFixed(0) : v.toFixed(1)
+  }
+
+  const fmt = FS.fmt
+
+  /* ====================================================== 页面搭建 */
+  function start(spec) {
+    window.addEventListener('error', (e) => {
+      const r = document.getElementById('read')
+      if (r && !r.textContent.startsWith('ERR')) r.textContent = 'ERR: ' + e.message + ' @' + (e.lineno || '?')
+    })
+    const plan = FS.plan(spec)
+    const sim = new FS.Sim(plan, { seed: spec.seed != null ? spec.seed : plan.seed })
+
+    let out = computeLayout(plan)
+
+    /* ---- 几何：先摆工位，再回排缓存位与路径 */
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+    for (const id in out.byId) {
+      const L = out.byId[id]
+      minX = Math.min(minX, L.x - L.wpx / 2)
+      maxX = Math.max(maxX, L.x + L.wpx / 2)
+      minY = Math.min(minY, L.y - L.hpx / 2)
+      maxY = Math.max(maxY, L.y + L.hpx / 2)
+    }
+    const padX = 3.1 * P, padTop = 3.6 * P, padBot = 3.4 * P
+    const cW = maxX - minX + padX * 2 + 0.42 * P
+    const cH = maxY - minY + padTop + padBot + 0.42 * P
+    // 画幅锁 16:9：内容居中，多出来的地坪自然变成厂房面积（货架 / 备料 / 通道）
+    const W = Math.max(cW, cH * 1.78)
+    const H = W / 1.78
+    const OX = Math.max(padX + 0.42 * P, (W - (maxX - minX)) / 2) - minX
+    const OY = Math.max(padTop + 0.42 * P, (H - (maxY - minY)) / 2) - minY
+    out.minX = 0
+    out.minY = 0
+    out.W = Math.ceil(W)
+    out.H = Math.ceil(H)
+    out.contentBottom = maxY + OY
+    for (const id in out.byId) {
+      const L = out.byId[id]
+      L.x += OX; L.y += OY
+      L.entry.x += OX; L.entry.y += OY
+      L.exit.x += OX; L.exit.y += OY
+    }
+    // 缓存位 + 相邻边
+    const edges = []
+    for (const st of plan.stations) {
+      const to = out.byId[st.id]
+      for (const pk of st.after) {
+        const from = out.byId[pk]
+        const pts = edgeRoute(from, to)
+        const a = pts[pts.length - 2], b = pts[pts.length - 1]
+        const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
+        const dir = { x: (b.x - a.x) / len, y: (b.y - a.y) / len }
+        const src = out.byId[pk]
+        const isPipe = src && /^(tank|mixer)$/.test(src.def.machine || '')
+        edges.push({ from: pk, to: st.id, pts, dir, pipe: isPipe })
+        to.buf = to.buf || {}
+        if (!to.buf[pk]) to.buf[pk] = bufferSlots(to.entry, dir, Math.max(1, st.buffer))
+      }
+    }
+    out.edges = edges
+
+    /* ---- 静态层 */
+    const hall = drawHall(out, 0)
+    let staticSvg = ''
+    staticSvg += hall.svg
+    // 主通道：U 形两行之间就是天然通道
+    const aisleMid = out.rows && out.rows[1]
+      ? ((out.rows[0].bot + out.rows[0].base) + (out.rows[1].top + out.rows[1].base)) / 2 + OY
+      : out.contentBottom + 2.0 * P
+    const walkY = aisleMid - 0.8 * P
+    const walkBox = `${n2(hall.x0 + 0.42 * P)},${n2(walkY)},${n2(out.W - 0.42 * P)},${n2(1.6 * P)}`
+    staticSvg += `<g data-zone="walk" data-box="${walkBox}">${floor.walkway(hall.x0 + 0.42 * P, walkY, out.W - 0.42 * P, 1.6 * P)}</g>`
+    for (let i = 0; i < 10; i++) staticSvg += floor.floorArrow(hall.x0 + 1.4 * P + i * 3.0 * P, walkY + 0.8 * P, 1.2)
+    // 安全黄线：包住整条线
+    staticSvg += floor.safetyLine(hall.x0 + 0.9 * P, walkY - 0.5 * P, hall.x0 + out.W - 0.9 * P, walkY - 0.5 * P, { opacity: .38, 'stroke-width': 3.6 })
+    // 地沟
+    staticSvg += floor.drain(out.minX + 1.2 * P, walkY - 0.78 * P, 3.2 * P, 0.28 * P)
+    // 货架（北墙）
+    staticSvg += rackRow(hall.x0 + 0.9 * P, out.minY + 0.42 * P + 4, Math.max(3, Math.floor((out.W - 2 * P) / (2.7 * P + 6))))
+    // 地坪分区：备料 / 成品暂存 / 检修
+    const zoneTop = out.minY + 0.42 * P + 2.3 * P
+    staticSvg += floor.zone(hall.x0 + 0.75 * P, zoneTop, 4.6 * P, 3.4 * P, { label: '空罐备料', dash: '0', fill: 'rgba(255,253,245,.42)' })
+    const stageY = out.H - 2.9 * P
+    staticSvg += floor.zone(hall.x0 + 0.9 * P, stageY, 7.0 * P, 2.4 * P, { label: '成品暂存', dash: '0' })
+    staticSvg += floor.zone(hall.x0 + out.W - 6.0 * P, stageY, 5.2 * P, 2.4 * P, { label: '检修备件', dash: '0' })
+    // 电缆桥架：从北墙落到线体
+    staticSvg += floor.cableTray([[hall.x0 + 0.9 * P, out.minY + 1.6 * P], [hall.x0 + out.W - 0.9 * P, out.minY + 1.6 * P]])
+    // 输送线 / 工艺管路：单独成层——道具压在它下面，设备压在上面
+    let convSvg = ''
+    for (const e of edges) convSvg += e.pipe ? pipeRun(e.pts) : conveyor(e.pts)
+    // 缓存位刻度
+    for (const id in out.byId) {
+      const L = out.byId[id]
+      if (!L.buf) continue
+      for (const k in L.buf) {
+        for (const sl of L.buf[k]) staticSvg += rr(sl.x - 4, sl.y - 4, 8, 8, 1.5, { fill: 'none', stroke: 'rgba(60,64,60,.3)', 'stroke-width': .8 })
+      }
+    }
+
+    /* ---- 工位层 */
+    let stSvg = ''
+    plan.stations.forEach((st, i) => {
+      const L = out.byId[st.id]
+      const box = `${n2(L.x - L.wpx / 2)},${n2(L.y - L.hpx / 2)},${n2(L.wpx)},${n2(L.hpx)}`
+      stSvg += g({ id: 'st-' + st.id, class: 'ay-station', 'data-box': box }, stationGroup(L, i, stationAccent(st, i)))
+    })
+    let labSvg = ''
+    plan.stations.forEach((st, i) => {
+      const L = out.byId[st.id]
+      const r = labelRect(L, st)
+    labSvg += g({ 'data-label': st.id, 'data-box': `${n2(r.x)},${n2(r.y)},${n2(r.w)},${n2(r.h)}` }, stationLabel(L, i, stationAccent(st, i)))
+    })
+
+    // 道具避让区：所有工位（外扩 12）+ 所有标签牌
+    AVOID = plan.stations.map((st) => {
+      const L = out.byId[st.id]
+      return { x: L.x - L.wpx / 2 - 12, y: L.y - L.hpx / 2 - 12, w: L.wpx + 24, h: L.hpx + 24 }
+    })
+    plan.stations.forEach((st) => {
+      const r = labelRect(out.byId[st.id], st)
+      AVOID.push({ x: r.x - 6, y: r.y - 6, w: r.w + 12, h: r.h + 12 })
+    })
+
+    /* ---- 厂味：备料区 / 托盘 / 油桶 / 料箱 / 笼车 / 叉车 / 人
+           每个道具都带 data-box，scripts/lint.mjs 用它对设备和标签做遮挡判定 ---- */
+    let propSvg = ''
+    const zx = hall.x0 + 0.75 * P, zy = zoneTop
+    // 空罐备料：2 列 × 3 排托盘垛
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) {
+      const px = zx + 0.25 * P + i * 1.55 * P, py = zy + 0.45 * P + j * 1.35 * P
+      propSvg += tag('pallet', px, py, 1.2 * P, 1.0 * P, props.pallet(px, py, {
+        fill: (i + j) % 2 ? '#dfe3e0' : '#e9e2cf',
+        case: (i + j) % 2 ? '#dcd8c8' : '#e4ddca',
+      }))
+    }
+    // 成品暂存（底部条带）
+    const fx = hall.x0 + 1.15 * P, fy = out.H - 2.85 * P
+    for (let i = 0; i < 4; i++) {
+      const px = fx + i * 1.35 * P
+      propSvg += tag('pallet', px, fy + 0.35 * P, 1.2 * P, 1.0 * P, props.pallet(px, fy + 0.35 * P, { fill: '#e6dcc4' }))
+    }
+    for (let i = 0; i < 2; i++) {
+      const px = fx + i * 1.35 * P
+      propSvg += tag('pallet', px, fy + 1.5 * P, 1.2 * P, 1.0 * P, props.pallet(px, fy + 1.5 * P, { fill: '#efdfc0' }))
+    }
+    // 检修备件：油桶 + 笼车 + 料箱
+    const rx = hall.x0 + out.W - 5.7 * P, ry = out.H - 2.85 * P
+    const R = 0.29 * P
+    propSvg += tag('drum', rx + 0.4 * P - R, ry + 0.42 * P - R, 2 * R, 2 * R, props.drum(rx + 0.4 * P, ry + 0.42 * P, { color: '#4f6f8f' }))
+    propSvg += tag('drum', rx + 0.95 * P - R, ry + 0.4 * P - R, 2 * R, 2 * R, props.drum(rx + 0.95 * P, ry + 0.4 * P, { color: '#7d5a4a' }))
+    propSvg += tag('drum', rx + 0.68 * P - R, ry + 1.05 * P - R, 2 * R, 2 * R, props.drum(rx + 0.68 * P, ry + 1.05 * P, { color: '#4a6b55' }))
+    propSvg += tag('cart', rx + 1.6 * P, ry + 0.5 * P, 1.1 * P, 0.75 * P, props.cart(rx + 1.6 * P, ry + 0.5 * P))
+    propSvg += tag('cabinet', rx + 2.6 * P, ry + 0.35 * P, 1.6 * P, 0.55 * P, props.cabinet(rx + 2.6 * P, ry + 0.35 * P, { w: 1.6, d: 0.55 }))
+    propSvg += tag('bins', rx + 1.55 * P, ry + 1.6 * P, 3 * 0.45 * P, 0.34 * P, props.bins(rx + 1.55 * P, ry + 1.6 * P, 3, 1, '#5f6f7a'))
+    // 通道上的人与叉车：本来就该在通道里，标 data-free 不参与遮挡判定
+    const free = (kind, x, y, w, h, svg) => tag(kind, x, y, w, h, svg, true, true)
+    propSvg += free('forklift', hall.x0 + out.W * 0.4 - 12, walkY + 0.2 * P, 2.2 * P + 12, 1.15 * P, props.forklift(hall.x0 + out.W * 0.4, walkY + 0.2 * P))
+    propSvg += free('person', hall.x0 + out.W * 0.27 - 8, walkY + 1.1 * P - 9, 16, 18, props.person(hall.x0 + out.W * 0.27, walkY + 1.1 * P, { suit: '#3d5470', hat: '#e6b442', arm: true }))
+    propSvg += free('person', hall.x0 + out.W * 0.66 - 8, walkY + 1.15 * P - 9, 16, 18, props.person(hall.x0 + out.W * 0.66, walkY + 1.15 * P, { suit: '#4a5566', hat: '#d8d2c4' }))
+    propSvg += free('safety', hall.x0 + 1.0 * P - 8, walkY + 0.6 * P - 8, 16, 16, props.safety(hall.x0 + 1.0 * P, walkY + 0.6 * P, 'ext'))
+    propSvg += free('safety', hall.x0 + out.W - 1.2 * P - 8, walkY + 0.6 * P - 8, 16, 16, props.safety(hall.x0 + out.W - 1.2 * P, walkY + 0.6 * P, 'eyewash'))
+
+    /* ---- 工程图收尾：生产区界线 / 比例尺 / 指北针 ---- */
+    const xs = Object.values(out.byId)
+    // 比例尺 + 指北针（统一图例，自带间距）
+    staticSvg += floor.marks({ W: out.W, H: out.H }, { y: 3.2 * P }).svg
+
+    /* ---- 组装 SVG ---- */
+    const VW = out.W, VH = out.H
+    const svg = `<svg id="floorplan" class="ay-fig" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(spec.title || '产线平面动画')}">
+${AY.patterns()}
+<rect x="0" y="0" width="${VW}" height="${VH}" fill="#b9b4a8"/>
+<g id="layer-floor">${staticSvg}</g>
+<g id="layer-props">${propSvg}</g>
+<g id="layer-conv">${convSvg}</g>
+<g id="layer-stations">${stSvg}</g>
+<g id="layer-tokens"></g>
+<g id="layer-labels">${labSvg}</g>
+<g id="layer-over">${bnHalo(out)}</g>
+</svg>`
+
+    /* ---- 页面骨架 ---- */
+    const app = document.getElementById('app')
+    app.innerHTML = `
+<header class="ay-head">
+  <div class="ay-title"><b>${esc(spec.title || '产线')}</b><span>${esc(spec.subtitle || '')}</span></div>
+  <div class="ay-kpi" id="kpi"></div>
+</header>
+<div class="ay-stage">${svg}<div class="ay-grade"></div><div class="ay-vig"></div></div>
+<footer class="ay-bar">
+  <div class="ay-read" id="read"></div>
+  <div class="ay-ctl">
+    <button id="b-pause" title="暂停 / 继续（空格）">暂停</button>
+    <span class="ay-seg" id="seg">
+      <button data-s="1">×1</button><button data-s="3" class="on">×3</button><button data-s="10">×10</button>
+    </span>
+  </div>
+</footer>
+<aside class="ay-insp" id="insp" hidden></aside>
+<div class="ay-hint">点工位看参数</div>`
+
+    /* ---- 预跑：开页就有在制 ---- */
+    sim.runUntil(Math.max(5 * 3600, plan.pathCT * 20))
+
+    /* ---- 取节点 ---- */
+    const svgEl = document.getElementById('floorplan')
+    const tokenLayer = document.getElementById('layer-tokens')
+    const stageEls = {}
+    plan.stations.forEach((st) => { stageEls[st.id] = document.getElementById('st-' + st.id) })
+
+    /* ---- 动画节点缓存（可随工位重绘刷新） ---- */
+    const anim = new Map()
+    function collectAnim(id) {
+      const root = stageEls[id]
+      if (!root) return
+      anim.set(id, {
+        id,
+        rotors: [...root.querySelectorAll('.ay-rot')].map((el) => ({ el, rpm: +el.dataset.rpm || 1, cx: +el.dataset.cx || 0, cy: +el.dataset.cy || 0, a: 0 })),
+        belts: [...root.querySelectorAll('.ay-belt')].map((el) => ({ el, period: +el.dataset.period || 14, speed: +el.dataset.speed || 26, o: 0 })),
+        glows: [...root.querySelectorAll('.ay-glow')].map((el) => ({ el, hz: +el.dataset.hz || 1 })),
+        lamp: document.getElementById('lamp-' + id),
+      })
+    }
+    plan.stations.forEach((st) => collectAnim(st.id))
+    const flows = [...svgEl.querySelectorAll('.ay-flow')].map((el) => ({ el, speed: +el.dataset.speed || 30, o: 0 }))
+    const bn = document.getElementById('bn-halo')
+
+    /* ---- 产品池 ---- */
+    const pool = new Map()
+    let stageByStation = {}
+    plan.stations.forEach((s) => { stageByStation[s.id] = s.stage || 'out' })
+    const stages = spec.stages || {}
+
+    function tokenFor(job, pos) {
+      let t = pool.get(job.id)
+      if (t) return t
+      const key = job.stage ? stageByStation[job.stage] : 'raw'
+      const stg = stages[key] || (job.stage ? { shape: 'can', color: '#cfd4d8' } : null) || { shape: 'can', color: '#cfd4d8' }
+      const el = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+      el.setAttribute('class', 'tk')
+      el.innerHTML = tokenSvg(stg)
+      tokenLayer.appendChild(el)
+      t = { el, x: pos.x, y: pos.y, tx: pos.x, ty: pos.y, seen: 0 }
+      pool.set(job.id, t)
+      return t
+    }
+
+    /* ---- 每帧：把仿真状态映射成屏幕位置 ---- */
+    function targets() {
+      const t = new Map()
+      for (const s of sim.list) {
+        const L = out.byId[s.id]
+        if (!L) continue
+        // 机内：按进度走内部路径（连续式设备把 servers 摊成机身里的位）
+        s.servers.forEach((sv, i) => {
+          const mi = L.pm > 1 ? Math.floor(i / L.pm) : i
+          const qi = L.pm > 1 ? i % L.pm : 0
+          const srv = L.servers[Math.min(mi, L.servers.length - 1)] || { x: L.x, y: L.y }
+          const inner = L.m.inner
+          const p = L.pm > 1 ? (qi + sim.progress(sv)) / L.pm : sim.progress(sv)
+          for (const j of sv.jobs) t.set(j.id, { ...pointOn(inner, p, L.m, srv, L.mirror), job: j })
+          const ex = L.mirror ? srv.x - (L.m.w * P) / 2 - 4 : srv.x + (L.m.w * P) / 2 + 4
+          for (const j of sv.out) t.set(j.id, { x: ex, y: srv.y, job: j })
+        })
+        // 入口缓存
+        for (const k in s.inputs) {
+          if (k === '$src') continue
+          const slots = (L.buf && L.buf[k]) || []
+          const q = s.inputs[k]
+          for (let i = 0; i < q.length; i++) {
+            const sl = slots[Math.min(i, slots.length - 1)]
+            if (sl) t.set(q[i].id, { x: sl.x, y: sl.y, job: q[i] })
+          }
+        }
+      }
+      return t
+    }
+
+    function pointOn(inner, p, m, srv, mirror) {
+      // inner 是局部点列（米制像素坐标），按弧长插值；镜像行的 x 取反
+      const pts = inner.map((q) => ({ x: srv.x + (mirror ? -q[0] : q[0]), y: srv.y + q[1] }))
+      let total = 0
+      const seg = []
+      for (let i = 1; i < pts.length; i++) {
+        const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)
+        seg.push(d); total += d
+      }
+      let want = Math.max(0, Math.min(1, p)) * total
+      for (let i = 0; i < seg.length; i++) {
+        if (want <= seg[i] || i === seg.length - 1) {
+          const k = seg[i] ? want / seg[i] : 0
+          return { x: pts[i].x + (pts[i + 1].x - pts[i].x) * k, y: pts[i].y + (pts[i + 1].y - pts[i].y) * k }
+        }
+        want -= seg[i]
+      }
+      return pts[pts.length - 1]
+    }
+
+    /* ---- 主循环 ---- */
+    let speed = 3, paused = false, last = performance.now(), acc = 0
+    let bnId = null, bnT = 0
+
+    function frame(now) {
+      const dt = Math.min(0.08, (now - last) / 1000)
+      last = now
+      if (!paused) {
+        sim.runUntil(sim.t + dt * speed)
+        acc += dt
+      }
+      drive(dt * (paused ? 0 : Math.min(speed, 3)))
+      if (acc > 0.4) { acc = 0; paint() }
+      requestAnimationFrame(frame)
+    }
+
+    function drive(dt) {
+      // 产品：向目标做指数逼近，看起来是"带面上匀速走 + 到位停"
+      const tg = targets()
+      const seen = new Set()
+      for (const [id, p] of tg) {
+        const t = tokenFor(p.job, p)
+        t.tx = p.x; t.ty = p.y; t.seen = 1; seen.add(id)
+      }
+      const k = 1 - Math.exp(-11 * dt)
+      for (const [id, t] of pool) {
+        t.x += (t.tx - t.x) * k
+        t.y += (t.ty - t.y) * k
+        t.el.setAttribute('transform', `translate(${n2(t.x)},${n2(t.y)})`)
+        if (!seen.has(id)) {
+          t.gone = (t.gone || 0) + dt
+          t.el.setAttribute('opacity', Math.max(0, 1 - t.gone * 3).toFixed(2))
+          if (t.gone > 0.45) { t.el.remove(); pool.delete(id) }
+        } else t.gone = 0
+      }
+      // 机械动效：只在忙的时候转
+      for (const a of anim.values()) {
+        const st = sim.st[a.id]
+        if (!st) continue
+        let busy = false, blocked = false, down = false, live = 0
+        for (const sv of st.servers) {
+          if (sv.state === 'busy') busy = true
+          else if (sv.state === 'blocked') blocked = true
+          else if (sv.state === 'down') down = true
+          if (sv.state === 'busy') live++
+        }
+        const running = busy && !down
+        for (const r of a.rotors) {
+          if (running) { r.a += (r.rpm * 6 * dt * Math.min(1.2, live)) ; r.el.setAttribute('transform', `rotate(${n2(r.a)} ${n2(r.cx)} ${n2(r.cy)})`) }
+        }
+        for (const b of a.belts) {
+          if (!paused) {
+            b.o = (b.o + b.speed * dt) % b.period
+            b.el.setAttribute('transform', `translate(${n2(-b.o)},0)`)
+          }
+        }
+        const tt = performance.now() / 1000
+        for (const gl of a.glows) {
+          gl.el.setAttribute('opacity', (running ? 0.75 + Math.sin(tt * gl.hz * Math.PI) * 0.22 : 0.22).toFixed(2))
+        }
+        if (a.lamp) {
+          const col = down ? '#d84a3c' : blocked ? '#e6b442' : busy ? '#63b06e' : '#8a9096'
+          a.lamp.querySelector('circle').setAttribute('fill', col)
+        }
+      }
+      for (const f of flows) {
+        f.o = (f.o + f.speed * dt) % 16
+        f.el.setAttribute('stroke-dashoffset', n2(-f.o))
+      }
+    }
+
+    /* ---- 读数 / 瓶颈 ---- */
+    function paint() {
+      const win = sim.window()
+      const per = sim.perDay()
+      const bnw = sim.bottleneck()
+      // 瓶颈红框
+      if (bnw.id && bnw.id !== bnId) {
+        bnId = bnw.id
+        placeHalo(out.byId[bnId])
+      }
+      // 三色灯已在 drive；这里刷读数
+      const target = plan.perDay
+      const rate = per / (target || 1)
+      const clock = sim.clock()
+      const bnName = bnId ? plan.byId[bnId].name : '—'
+      document.getElementById('read').innerHTML =
+        `<span class="ay-num">${fmt(per)}</span><span class="ay-unit">${esc(plan.spec.product && plan.spec.product.unit || '件')}/日</span>` +
+        `<span class="ay-dim">目标 ${fmt(target)} · 达成 ${(rate * 100).toFixed(0)}%</span>` +
+        `<span class="ay-sep"></span>` +
+        `<span class="ay-dim">节拍 ${fmtCT(plan.takt)} s · 在制 ${sim.wip()} · 第 ${clock.day} 天 ${String(clock.hh).padStart(2, '0')}:${String(clock.mm).padStart(2, '0')}</span>` +
+        `<span class="ay-sep"></span>` +
+        `<span class="ay-bn">瓶颈 <b>${esc(bnName)}</b> · 占用 ${(bnw.active * 100).toFixed(0)}%</span>`
+      // 顶栏
+      const kpi = document.getElementById('kpi')
+      if (kpi) {
+        kpi.innerHTML = `<span>${esc(plan.spec.product && plan.spec.product.name || '产品')} · ${plan.cal.shifts} 班 × ${plan.cal.hoursPerShift} h</span>`
+      }
+      // 工位详情（若打开）
+      if (inspOpen) renderInspector(inspOpen)
+    }
+
+    function placeHalo(L) {
+      if (!L) return
+      const pad = 12
+      bn.setAttribute('x', n2(L.x - L.wpx / 2 - pad))
+      bn.setAttribute('y', n2(L.y - L.hpx / 2 - pad))
+      bn.setAttribute('width', n2(L.wpx + pad * 2))
+      bn.setAttribute('height', n2(L.hpx + pad * 2))
+      bn.setAttribute('rx', 10)
+    }
+
+    /* ---- 交互 ---- */
+    let inspOpen = null
+    const insp = document.getElementById('insp')
+    svgEl.addEventListener('click', (e) => {
+      const grp = e.target.closest('.ay-station')
+      if (!grp) return
+      inspOpen = grp.id.replace('st-', '')
+      renderInspector(inspOpen)
+      insp.hidden = false
+    })
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') { e.preventDefault(); togglePause() }
+      if (e.key === 'Escape') { insp.hidden = true; inspOpen = null }
+    })
+    document.getElementById('b-pause').addEventListener('click', togglePause)
+    document.getElementById('seg').addEventListener('click', (e) => {
+      const b = e.target.closest('button')
+      if (!b) return
+      speed = +b.dataset.s
+      ;[...document.getElementById('seg').children].forEach((x) => x.classList.toggle('on', x === b))
+    })
+    function togglePause() {
+      paused = !paused
+      document.getElementById('b-pause').textContent = paused ? '继续' : '暂停'
+      document.getElementById('b-pause').classList.toggle('on', paused)
+    }
+
+    function renderInspector(id) {
+      const st = plan.byId[id]
+      const L = out.byId[id]
+      if (!st) return
+      const win = sim.window().st[id] || { busy: 0, blocked: 0, idle: 0, down: 0 }
+      const fc = FS.forecast(plan, sim.overrides(), { days: 3, seed: plan.seed })
+      const cur = sim.serverCount ? sim.serverCount(id) : sim.st[id].servers.filter((s) => !s.retire).length
+      const bar = (v, col) => `<i style="width:${(v * 100).toFixed(0)}%;background:${col}"></i>`
+      insp.innerHTML = `
+<header><b>${String(st.index + 1).padStart(2, '0')} ${esc(st.name)}</b><button id="x" title="关闭">×</button></header>
+<div class="ay-irow"><span>机器</span><em>${cur} 台</em>
+  <span class="ay-pm"><button data-d="-1">−</button><button data-d="1">＋</button></span></div>
+<p class="ay-sizing">${esc(st.sizing || '')}</p>
+<div class="ay-irow"><span>节拍</span><em id="v-ct">${fmtCT(st.ct)} s</em></div>
+<input id="s-ct" type="range" min="${Math.max(1, st.ct * 0.4).toFixed(1)}" max="${(st.ct * 2).toFixed(1)}" step="0.1" value="${st.ct}">
+<div class="ay-irow"><span>入口缓存</span><em>${st.buffer} 件</em></div>
+<input id="s-buf" type="range" min="1" max="30" step="1" value="${st.buffer}">
+<div class="ay-bars">
+  <div class="ay-bar-l"><span>忙</span><div class="ay-track">${bar(win.busy, '#63b06e')}</div><em>${(win.busy * 100).toFixed(0)}%</em></div>
+  <div class="ay-bar-l"><span>堵</span><div class="ay-track">${bar(win.blocked, '#e6b442')}</div><em>${(win.blocked * 100).toFixed(0)}%</em></div>
+  <div class="ay-bar-l"><span>闲</span><div class="ay-track">${bar(win.idle, '#9aa1a7')}</div><em>${(win.idle * 100).toFixed(0)}%</em></div>
+  <div class="ay-bar-l"><span>修</span><div class="ay-track">${bar(win.down, '#d84a3c')}</div><em>${(win.down * 100).toFixed(0)}%</em></div>
+</div>
+<p class="ay-fc">3 天预测：<b>${fmt(fc.perDay)}</b> / 日 · 瓶颈 ${esc(plan.byId[fc.bottleneck].name)}</p>
+<p class="ay-note">${esc(st.note || '')}</p>`
+      insp.querySelector('#x').onclick = () => { insp.hidden = true; inspOpen = null }
+      insp.querySelectorAll('.ay-pm button').forEach((b) => {
+        b.onclick = () => {
+          const n = Math.max(1, Math.min(8, cur + +b.dataset.d))
+          sim.setServers(id, n)
+          sim.resetWindow()
+          stageEls[id].innerHTML = stationGroup(out.byId[id], st.index, stationAccent(st, st.index))
+          collectAnim(id)
+          renderInspector(id)
+        }
+      })
+      insp.querySelector('#s-ct').oninput = (e) => {
+        sim.setCT(id, +e.target.value)
+        insp.querySelector('#v-ct').textContent = fmtCT(+e.target.value) + ' s'
+      }
+      insp.querySelector('#s-buf').oninput = (e) => {
+        sim.setBuffer(id, +e.target.value)
+      }
+    }
+
+    // 首帧就画满：读数、产品位置一次到位，不依赖 rAF 何时被调度
+    // （无头截图、慢机器、切标签页回来，都不会看到空白读数或停在起点的产品）
+    for (let i = 0; i < 140; i++) { sim.runUntil(sim.t + 0.05 * speed); drive(0.05) }
+    paint()
+
+    // 供截图/脚本调用
+    root.ay = { sim, plan, out, setSpeed: (v) => (speed = v), pause: (v) => (paused = v !== false), paint }
+    requestAnimationFrame(frame)
+  }
+
+  function bnHalo(out) {
+    return `<rect id="bn-halo" x="0" y="0" width="0" height="0" rx="10" fill="none" stroke="#d84a3c" stroke-width="2.6" stroke-dasharray="12 7" opacity=".95" filter="url(#fGlow)"/>`
+  }
+
+  AY.Plant = { start, computeLayout }
+})(typeof globalThis !== 'undefined' ? globalThis : window)
+</script>
+<script>window.__SPEC__ = {
+ "id": "canning",
+ "title": "易拉罐灌装线",
+ "subtitle": "空罐卸垛 → 冲罐 → 灌装封盖 → 检测 → 杀菌 → 装箱 → 码垛 · 1 token = 24 罐/箱",
+ "product": {
+  "name": "易拉罐",
+  "unit": "罐",
+  "perToken": 24
+ },
+ "demand": {
+  "perHour": 6000
+ },
+ "calendar": {
+  "shifts": 2,
+  "hoursPerShift": 8,
+  "startHour": 6
+ },
+ "sizing": {
+  "targetUtil": 1
+ },
+ "release": "capacity",
+ "seed": 4,
+ "stations": [
+  {
+   "id": "depal",
+   "name": "空罐卸垛",
+   "machine": "robot",
+   "ct": 9.5,
+   "cv": 0.08,
+   "buffer": 12,
+   "mtbf": 36000,
+   "mttr": 600,
+   "input": "canpallet",
+   "stage": "empty",
+   "note": "整垛 2,000 罐，机器人一次一层"
+  },
+  {
+   "id": "rinse",
+   "name": "冲罐",
+   "machine": "tunnel",
+   "variant": "washer",
+   "ct": 30,
+   "cv": 0.02,
+   "perMachine": 6,
+   "buffer": 12,
+   "stage": "empty",
+   "length": 4,
+   "note": "6 道喷淋，30 s 通过"
+  },
+  {
+   "id": "beer",
+   "name": "清酒罐",
+   "machine": "tank",
+   "ct": 9.2,
+   "cv": 0.02,
+   "buffer": 12,
+   "stage": "empty",
+   "input": "beer",
+   "radius": 1.15,
+   "height": 3.6,
+   "note": "灌装机的酒侧：2 × 60 hl 清酒罐"
+  },
+  {
+   "id": "fill",
+   "name": "灌装封盖",
+   "machine": "filler",
+   "ct": 13.4,
+   "cv": 0.06,
+   "buffer": 14,
+   "after": [
+    "rinse",
+    "beer"
+   ],
+   "mtbf": 10800,
+   "mttr": 720,
+   "stage": "full",
+   "note": "24 头等压灌装 + 卷封，6,500 罐/h 标称"
+  },
+  {
+   "id": "code",
+   "name": "液位与喷码",
+   "machine": "vision",
+   "ct": 9,
+   "cv": 0.04,
+   "buffer": 12,
+   "yield": 0.995,
+   "stage": "full",
+   "note": "液位 + 日期喷码双检，剔除率 0.5%"
+  },
+  {
+   "id": "past",
+   "name": "隧道杀菌",
+   "machine": "tunnel",
+   "variant": "pasteurizer",
+   "length": 10,
+   "ct": 1200,
+   "cv": 0.01,
+   "perMachine": 110,
+   "buffer": 14,
+   "stage": "full",
+   "note": "20 min / 15 PU，110 个带位"
+  },
+  {
+   "id": "pack",
+   "name": "装箱",
+   "machine": "packer",
+   "ct": 12.6,
+   "cv": 0.06,
+   "buffer": 14,
+   "mtbf": 14400,
+   "mttr": 600,
+   "stage": "case",
+   "note": "24 罐/箱，热熔胶封箱"
+  },
+  {
+   "id": "pal",
+   "name": "码垛入库",
+   "machine": "robot",
+   "ct": 10.5,
+   "cv": 0.05,
+   "buffer": 12,
+   "stage": "pallet",
+   "note": "6 层 × 8 箱，缠膜后入库"
+  }
+ ],
+ "stages": {
+  "canpallet": {
+   "shape": "crate",
+   "color": "#c9cdd1"
+  },
+  "beer": {
+   "shape": "puck",
+   "color": "#d9a43a"
+  },
+  "empty": {
+   "shape": "can",
+   "color": "#c9cdd1"
+  },
+  "full": {
+   "shape": "can",
+   "color": "#2e7d83"
+  },
+  "case": {
+   "shape": "case",
+   "color": "#c49a63"
+  },
+  "pallet": {
+   "shape": "crate",
+   "color": "#b98f5e"
+  }
+ }
+};</script>
+<script>AY.Plant.start(window.__SPEC__);</script>
+</body>
+</html>
